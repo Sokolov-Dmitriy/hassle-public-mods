@@ -598,17 +598,21 @@ def run_clang_tidy(root: Path, build_dir: Path) -> int:
             f"--config={cfg_json}",
             *src_paths,
         ]
-        print(f"[clang-tidy] {data.get('id', mod_dir.name)} ({len(src_paths)} files)...")
+        print(f"[clang-tidy] {data.get('id', mod_dir.name)} ({len(src_paths)} files)...", flush=True)
         proc = subprocess.run(cmd, check=False)
         if proc.returncode != 0:
-            print(f"ERROR: clang-tidy завершился с кодом {proc.returncode} на {mod_dir.name}", file=sys.stderr)
+            print(f"ERROR: clang-tidy завершился с кодом {proc.returncode} на {mod_dir.name}", file=sys.stderr, flush=True)
             return proc.returncode
 
-    print("[clang-tidy] OK: предупреждений уровня ошибки не найдено.")
+    print("[clang-tidy] OK: предупреждений уровня ошибки не найдено.", flush=True)
     return 0
 
 
 def main() -> int:
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(description="Проверки качества и CI для hassle-public-mods")
     parser.add_argument("--check-repo", action="store_true", help="Проверить контракты модов, пути и стиль SDK")
     parser.add_argument("--check-sdk-sync", action="store_true", help="Сверить v1/ и deps/deps.json с hassle-workshop-sdk")
