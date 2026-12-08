@@ -1,0 +1,44 @@
+{
+  "id": "sokolovds.clock",
+  "name": "Часы на экране",
+  "version": "0.1.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "ui",
+  "categories": ["ui", "utilities"],
+  "subtag": "HUD",
+  "description": "Часы с миллисекундами на экране: 3 стиля (Workshop, Reseller Helper, Hassle) и выбор расположения (внизу по центру или под картой со сдвигом миникарты вверх). Автоматически скрываются вместе с HUD и миникартой (опционально), настраиваются на вкладке «МОДЫ».",
+  "requires": [],
+  "requires_api": ["hud.ui", "hud.chat"],
+  "ui_slots": [],
+  "ui_modify": [],
+  "client_events": [],
+  "network_allowlist": [],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/plugin/clock_plugin.cpp"
+    ],
+    "include_dirs": ["src"],
+    "defines": [],
+    "deps": [],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_clock_logic.cpp",
+      "tests/test_clock_plugin.cpp"
+    ],
+    "test_sources": [
+      "src/plugin/clock_plugin.cpp"
+    ],
+    "embed": [
+      "ui/clock_hud.css",
+      "ui/clock_hud.html",
+      "ui/clock_hud.js",
+      "ui/clock_settings.css",
+      "ui/clock_settings.html",
+      "ui/clock_settings.js"
+    ]
+  }
+}

@@ -1,0 +1,88 @@
+<div id="wsclk-modal">
+ <div class="wsclk-top"></div>
+ <div class="wsclk-hdr">
+  <div class="wsclk-hdr-l">
+   <div class="wsclk-hdr-ico">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00D9E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7 L12 12 L15.5 14.5"/></svg>
+   </div>
+   <div>
+    <div class="wsclk-hdr-ttl">Часы на экране</div>
+    <div class="wsclk-hdr-sub">Стиль и расположение виджета</div>
+   </div>
+  </div>
+  <div class="wsclk-x" data-ws-action="close">X</div>
+ </div>
+ <div class="wsclk-body">
+  <div class="wsclk-row">
+   <div class="wsclk-row-l">
+    <div class="wsclk-lbl">Показывать часы</div>
+    <div id="wsclk-s-tgl" class="wsclk-tgl wsclk-tgl--on" data-ws-action="toggle"><div class="wsclk-tgl-k"></div></div>
+   </div>
+   <div class="wsclk-sz-box">
+    <div class="wsclk-lbl">Размер</div>
+    <div class="wsclk-step" data-ws-action="size_dec">-</div>
+    <div id="wsclk-s-sz">15 px</div>
+    <div class="wsclk-step" data-ws-action="size_inc">+</div>
+   </div>
+  </div>
+  <div class="wsclk-row">
+   <div class="wsclk-lbl">Скрывать часы вместе с HUD</div>
+   <div id="wsclk-s-hud" class="wsclk-tgl wsclk-tgl--on" data-ws-action="toggle_hud"><div class="wsclk-tgl-k"></div></div>
+  </div>
+  <div class="wsclk-sec">СТИЛЬ ЧАСОВ</div>
+  <div id="wsclk-st-workshop" class="wsclk-card" data-ws-action="style" data-ws-payload="workshop">
+   <div class="wsclk-card-info">
+    <div class="wsclk-card-t"><div class="wsclk-card-dot"></div><div>Workshop</div></div>
+    <div class="wsclk-card-d">Скошенные углы и циановый акцент</div>
+   </div>
+   <div class="wsclk-pv-ws">
+    <svg class="wsclk-pv-ws-svg" width="146" height="28" viewBox="0 0 146 28"><polygon points="6,0.5 140,0.5 145.5,6 145.5,22 140,27.5 6,27.5 0.5,22 0.5,6" fill="rgba(11,16,22,0.88)" stroke="rgba(88,185,204,0.65)" stroke-width="1"/></svg>
+    <div class="wsclk-pv-ws-in">
+     <svg style="margin-right:5px;flex-shrink:0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#00D9E8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 6.5 L12 12 L15.5 14.5"/></svg>
+     <div class="wsclk-pv-ws-hms">21:45:08</div>
+     <div class="wsclk-pv-ws-ms">.427</div>
+    </div>
+   </div>
+  </div>
+  <div id="wsclk-st-reseller" class="wsclk-card" data-ws-action="style" data-ws-payload="reseller">
+   <div class="wsclk-card-info">
+    <div class="wsclk-card-t"><div class="wsclk-card-dot"></div><div>Reseller Helper</div></div>
+    <div class="wsclk-card-d">Капсула Cryonix с оранжевым акцентом</div>
+   </div>
+   <div class="wsclk-pv-rh">
+    <div class="wsclk-pv-rh-dot"></div>
+    <div class="wsclk-pv-rh-hms">21:45:08</div>
+    <div class="wsclk-pv-rh-ms">.427</div>
+   </div>
+  </div>
+  <div id="wsclk-st-hassle" class="wsclk-card wsclk-card--on" data-ws-action="style" data-ws-payload="hassle">
+   <div class="wsclk-card-info">
+    <div class="wsclk-card-t"><div class="wsclk-card-dot"></div><div>Hassle</div></div>
+    <div class="wsclk-card-d">Классическая полупрозрачная плашка HUD</div>
+   </div>
+   <div class="wsclk-pv-hs"><div class="wsclk-pv-hs-txt">21:45:08.427</div></div>
+  </div>
+  <div class="wsclk-sec" style="margin-top:12px">РАСПОЛОЖЕНИЕ</div>
+  <div class="wsclk-pos-row">
+   <div id="wsclk-pos-bottom_center" class="wsclk-pos wsclk-pos-l wsclk-pos--on" data-ws-action="pos" data-ws-payload="bottom_center">
+    <div class="wsclk-pos-svg">
+     <svg width="42" height="28" viewBox="0 0 42 28"><rect x="1" y="1" width="40" height="26" rx="2" fill="#0B1015" stroke="#303B42" stroke-width="1"/><rect x="13" y="20" width="16" height="4" rx="1.5" fill="#00D9E8"/></svg>
+    </div>
+    <div>
+     <div class="wsclk-pos-name">Внизу по центру</div>
+     <div class="wsclk-pos-hint">У нижней кромки</div>
+    </div>
+   </div>
+   <div id="wsclk-pos-under_map" class="wsclk-pos" data-ws-action="pos" data-ws-payload="under_map">
+    <div class="wsclk-pos-svg">
+     <svg width="42" height="28" viewBox="0 0 42 28"><rect x="1" y="1" width="40" height="26" rx="2" fill="#0B1015" stroke="#303B42" stroke-width="1"/><circle cx="10" cy="14" r="5" fill="none" stroke="#536471" stroke-width="1.4"/><rect x="4" y="21" width="12" height="3.5" rx="1.2" fill="#00D9E8"/></svg>
+    </div>
+    <div>
+     <div class="wsclk-pos-name">Под картой</div>
+     <div class="wsclk-pos-hint">Под миникартой HUD</div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div class="wsclk-ftr">Изменения применяются сразу | Esc - закрыть</div>
+</div>
