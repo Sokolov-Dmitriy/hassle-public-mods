@@ -33,21 +33,22 @@ TEST_CASE("CarUtilsPlugin runs belt, lock, engine and refuel via ws::Host and ws
     REQUIRE(fh.actions.size() == 1u);
     CHECK(fh.actions.back() == WS_VEH_ACT_TOGGLE_BELT);
 
-    // HUD confirms belt is still off -> after 1.5s sends /rem
+    // HUD confirms belt is still off -> after 1.5s retries belt via vehicle_action (no raw send_command)
     nowMs = 3500u;
     fh.TriggerTick();
-    REQUIRE(fh.sentCommands.size() == 1u);
-    CHECK(fh.sentCommands.back() == "/rem");
+    REQUIRE(fh.actions.size() == 2u);
+    CHECK(fh.actions.back() == WS_VEH_ACT_TOGGLE_BELT);
+    CHECK(fh.sentCommands.empty());
 
     // Lock doors and start engine
     nowMs = 4500u;
     fh.TriggerTick();
-    REQUIRE(fh.actions.size() == 2u);
+    REQUIRE(fh.actions.size() == 3u);
     CHECK(fh.actions.back() == WS_VEH_ACT_TOGGLE_LOCK);
 
     nowMs = 5500u;
     fh.TriggerTick();
-    REQUIRE(fh.actions.size() == 3u);
+    REQUIRE(fh.actions.size() == 4u);
     CHECK(fh.actions.back() == WS_VEH_ACT_TOGGLE_ENGINE);
 
     // Open fuel UI -> uses learned fuel AI-98 for model 15108 and saves new fuel if changed

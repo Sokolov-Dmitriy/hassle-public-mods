@@ -50,11 +50,6 @@ struct RefuelCommand {
     uint32_t fillPercent = 100u;
 };
 
-struct ActionCommand {
-    uint32_t vehicleAction = 0u;
-    bool sendRemCommand = false;
-};
-
 inline bool IsBeltAndLockApplicable(uint32_t vehicleType)
 {
     return vehicleType != WS_VEH_TYPE_BIKE && vehicleType != WS_VEH_TYPE_BMX;
@@ -426,17 +421,17 @@ public:
         lastRefuelAtMs_ = 0u;
     }
 
-    ActionCommand PollActionCommand(uint64_t nowMs)
+    uint32_t PollAction(uint64_t nowMs)
     {
         if (!inVehicle_) {
-            return ActionCommand{};
+            return 0u;
         }
         if (nowMs < enteredAtMs_ || (nowMs - enteredAtMs_) < kEntryDelayMs) {
-            return ActionCommand{};
+            return 0u;
         }
         if (lastActionAtMs_ != 0u &&
             (nowMs < lastActionAtMs_ || (nowMs - lastActionAtMs_) < kActionGapMs)) {
-            return ActionCommand{};
+            return 0u;
         }
 
         if (IsBeltAndLockApplicable(vehicleType_) && cfg_.autoBelt && !beltConfirmed_) {
@@ -444,28 +439,24 @@ public:
                 beltAttempts_ = 1u;
                 beltAttemptedAtMs_ = nowMs;
                 lastActionAtMs_ = nowMs;
-                const bool moving = (lastSpeedKmh_ >= kMovingSpeedThresholdKmh);
-                beltLastUsedCmd_ = moving;
-                beltLastAttemptMoving_ = moving;
+                beltLastAttemptMoving_ = (lastSpeedKmh_ >= kMovingSpeedThresholdKmh);
                 if (!hudKnown_) {
                     needBelt_ = false;
                 }
-                return moving ? ActionCommand{0u, true}
-                              : ActionCommand{WS_VEH_ACT_TOGGLE_BELT, false};
+                return WS_VEH_ACT_TOGGLE_BELT;
             }
             if (hudKnown_ && beltAttempts_ == 1u && beltAttempts_ < kMaxBeltAttempts) {
-                const uint64_t retryWait = beltLastUsedCmd_ ? kBeltCmdRetryDelayMs : kBeltRetryDelayMs;
+                const uint64_t retryWait = beltLastAttemptMoving_ ? kBeltCmdRetryDelayMs : kBeltRetryDelayMs;
                 if (nowMs >= beltAttemptedAtMs_ &&
                     (nowMs - beltAttemptedAtMs_) >= retryWait) {
                     beltAttempts_ = 2u;
                     beltAttemptedAtMs_ = nowMs;
                     lastActionAtMs_ = nowMs;
-                    beltLastUsedCmd_ = true;
                     beltLastAttemptMoving_ = (lastSpeedKmh_ >= kMovingSpeedThresholdKmh);
                     if (!beltLastAttemptMoving_) {
                         needBelt_ = false;
                     }
-                    return ActionCommand{0u, true};
+                    return WS_VEH_ACT_TOGGLE_BELT;
                 }
             }
             if (hudKnown_ && beltAttempts_ == 2u && beltAttempts_ < kMaxBeltAttempts &&
@@ -475,10 +466,9 @@ public:
                 beltAttempts_ = 3u;
                 beltAttemptedAtMs_ = nowMs;
                 lastActionAtMs_ = nowMs;
-                beltLastUsedCmd_ = false;
                 beltLastAttemptMoving_ = false;
                 needBelt_ = false;
-                return ActionCommand{WS_VEH_ACT_TOGGLE_BELT, false};
+                return WS_VEH_ACT_TOGGLE_BELT;
             }
         }
 
@@ -488,23 +478,17 @@ public:
             needLock_ = false;
             lockDone_ = true;
             lastActionAtMs_ = nowMs;
-            return ActionCommand{WS_VEH_ACT_TOGGLE_LOCK, false};
+            return WS_VEH_ACT_TOGGLE_LOCK;
         }
 
         if (needEngine_ && cfg_.autoEngine && isDriver_ && !engineDone_) {
             needEngine_ = false;
             engineDone_ = true;
             lastActionAtMs_ = nowMs;
-            return ActionCommand{WS_VEH_ACT_TOGGLE_ENGINE, false};
+            return WS_VEH_ACT_TOGGLE_ENGINE;
         }
 
-        return ActionCommand{};
-    }
-
-    uint32_t PollAction(uint64_t nowMs)
-    {
-        const ActionCommand cmd = PollActionCommand(nowMs);
-        return cmd.sendRemCommand ? WS_VEH_ACT_TOGGLE_BELT : cmd.vehicleAction;
+        return 0u;
     }
 
     bool HasPendingWork() const
@@ -593,7 +577,6 @@ private:
         beltAttemptedAtMs_ = 0u;
         beltAttempts_ = 0u;
         beltConfirmed_ = false;
-        beltLastUsedCmd_ = false;
         beltLastAttemptMoving_ = false;
         needBelt_ = false;
         needLock_ = false;
@@ -619,7 +602,6 @@ private:
     uint64_t beltAttemptedAtMs_ = 0u;
     uint32_t beltAttempts_ = 0u;
     bool beltConfirmed_ = false;
-    bool beltLastUsedCmd_ = false;
     bool beltLastAttemptMoving_ = false;
     bool needBelt_ = false;
     bool needLock_ = false;

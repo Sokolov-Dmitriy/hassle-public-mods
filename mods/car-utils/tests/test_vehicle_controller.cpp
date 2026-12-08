@@ -4,7 +4,6 @@
 
 namespace {
 
-using wscarutils::ActionCommand;
 using wscarutils::CarUtilsController;
 using wscarutils::Config;
 using wscarutils::IsBeltAndLockApplicable;
@@ -64,9 +63,7 @@ TEST_CASE("Driver full flow: belt then lock then engine with 1s spacing")
     CHECK(ctrl.PollAction(1500u) == 0u);
     CHECK(ctrl.PollAction(1999u) == 0u);
 
-    const ActionCommand cmd1 = ctrl.PollActionCommand(2000u);
-    CHECK(cmd1.vehicleAction == WS_VEH_ACT_TOGGLE_BELT);
-    CHECK_FALSE(cmd1.sendRemCommand);
+    CHECK(ctrl.PollAction(2000u) == WS_VEH_ACT_TOGGLE_BELT);
     CHECK(ctrl.BeltAttempts() == 1u);
     CHECK(ctrl.PollAction(2500u) == 0u);
 
@@ -79,7 +76,7 @@ TEST_CASE("Driver full flow: belt then lock then engine with 1s spacing")
     CHECK(ctrl.PollAction(6000u) == 0u);
 }
 
-TEST_CASE("Belt retries via /rem when HUD confirms not buckled, then stops and respects manual unbuckle")
+TEST_CASE("Belt retries via vehicle_action when HUD confirms not buckled, then stops and respects manual unbuckle")
 {
     CarUtilsController ctrl;
     Config cfg{};
@@ -89,31 +86,26 @@ TEST_CASE("Belt retries via /rem when HUD confirms not buckled, then stops and r
     ctrl.SetConfig(cfg);
 
     ctrl.OnVehicleEvent(WS_VEH_EV_ENTER, MakeState(true, true, WS_VEH_TYPE_AUTOMOBILE, WS_VEH_SRC_HUD), 1000u);
-    ActionCommand cmd = ctrl.PollActionCommand(2000u);
-    CHECK(cmd.vehicleAction == WS_VEH_ACT_TOGGLE_BELT);
-    CHECK_FALSE(cmd.sendRemCommand);
+    CHECK(ctrl.PollAction(2000u) == WS_VEH_ACT_TOGGLE_BELT);
     CHECK(ctrl.BeltAttempts() == 1u);
 
-    CHECK(ctrl.PollActionCommand(3499u).vehicleAction == 0u);
-    CHECK_FALSE(ctrl.PollActionCommand(3499u).sendRemCommand);
+    CHECK(ctrl.PollAction(3499u) == 0u);
 
-    cmd = ctrl.PollActionCommand(3500u);
-    CHECK(cmd.sendRemCommand);
-    CHECK(cmd.vehicleAction == 0u);
+    CHECK(ctrl.PollAction(3500u) == WS_VEH_ACT_TOGGLE_BELT);
     CHECK(ctrl.BeltAttempts() == 2u);
     CHECK_FALSE(ctrl.HasPendingWork());
     CHECK(ctrl.PollAction(8000u) == 0u);
 
     ctrl.OnVehicleEvent(WS_VEH_EV_EXIT, MakeState(false, false), 9000u);
     ctrl.OnVehicleEvent(WS_VEH_EV_ENTER, MakeState(true, true, WS_VEH_TYPE_AUTOMOBILE, WS_VEH_SRC_HUD), 10000u);
-    CHECK(ctrl.PollActionCommand(11000u).vehicleAction == WS_VEH_ACT_TOGGLE_BELT);
+    CHECK(ctrl.PollAction(11000u) == WS_VEH_ACT_TOGGLE_BELT);
     ctrl.OnVehicleEvent(WS_VEH_EV_UPDATE, MakeState(true, true, WS_VEH_TYPE_AUTOMOBILE, WS_VEH_SRC_HUD, true, false, false), 11200u);
     ctrl.OnVehicleEvent(WS_VEH_EV_UPDATE, MakeState(true, true, WS_VEH_TYPE_AUTOMOBILE, WS_VEH_SRC_HUD, false, false, false), 11500u);
     CHECK_FALSE(ctrl.HasPendingWork());
     CHECK(ctrl.PollAction(15000u) == 0u);
 }
 
-TEST_CASE("Belt in moving vehicle uses /rem with 4s retry cooldown and retries once on stop")
+TEST_CASE("Belt in moving vehicle uses 4s retry cooldown and retries once on stop")
 {
     CarUtilsController ctrl;
     Config cfg{};
@@ -127,29 +119,23 @@ TEST_CASE("Belt in moving vehicle uses /rem with 4s retry cooldown and retries o
         MakeState(true, true, WS_VEH_TYPE_AUTOMOBILE, WS_VEH_SRC_HUD | WS_VEH_SRC_UE5, false, false, false, false, 35.0f),
         1000u);
 
-    ActionCommand cmd = ctrl.PollActionCommand(2000u);
-    CHECK(cmd.sendRemCommand);
-    CHECK(cmd.vehicleAction == 0u);
+    CHECK(ctrl.PollAction(2000u) == WS_VEH_ACT_TOGGLE_BELT);
     CHECK(ctrl.BeltAttempts() == 1u);
 
-    CHECK_FALSE(ctrl.PollActionCommand(3500u).sendRemCommand);
-    CHECK_FALSE(ctrl.PollActionCommand(5999u).sendRemCommand);
+    CHECK(ctrl.PollAction(3500u) == 0u);
+    CHECK(ctrl.PollAction(5999u) == 0u);
 
-    cmd = ctrl.PollActionCommand(6000u);
-    CHECK(cmd.sendRemCommand);
+    CHECK(ctrl.PollAction(6000u) == WS_VEH_ACT_TOGGLE_BELT);
     CHECK(ctrl.BeltAttempts() == 2u);
     CHECK(ctrl.HasPendingWork());
 
-    CHECK(ctrl.PollActionCommand(11000u).vehicleAction == 0u);
-    CHECK_FALSE(ctrl.PollActionCommand(11000u).sendRemCommand);
+    CHECK(ctrl.PollAction(11000u) == 0u);
 
     ctrl.OnVehicleEvent(
         WS_VEH_EV_UPDATE,
         MakeState(true, true, WS_VEH_TYPE_AUTOMOBILE, WS_VEH_SRC_HUD | WS_VEH_SRC_UE5, false, false, false, false, 0.0f),
         11500u);
-    cmd = ctrl.PollActionCommand(12000u);
-    CHECK(cmd.vehicleAction == WS_VEH_ACT_TOGGLE_BELT);
-    CHECK_FALSE(cmd.sendRemCommand);
+    CHECK(ctrl.PollAction(12000u) == WS_VEH_ACT_TOGGLE_BELT);
     CHECK(ctrl.BeltAttempts() == 3u);
     CHECK_FALSE(ctrl.HasPendingWork());
 }

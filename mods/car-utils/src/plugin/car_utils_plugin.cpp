@@ -6,8 +6,6 @@
 namespace wscarutils {
 namespace {
 
-constexpr std::string_view kAllowedRemCmd = "/rem";
-
 uint64_t SteadyNowMs()
 {
     const auto now = std::chrono::steady_clock::now().time_since_epoch();
@@ -56,7 +54,7 @@ void CarUtilsPlugin::TryDispatchWork()
 
     const uint64_t now = NowMs();
     RefuelCommand refuelCmd{};
-    ActionCommand actionCmd{};
+    uint32_t vehicleAction = 0u;
     std::string learnedSerialized;
     bool saveLearned = false;
     {
@@ -66,7 +64,7 @@ void CarUtilsPlugin::TryDispatchWork()
             saveLearned = true;
         }
         refuelCmd = ctrl_.PollRefuel(now);
-        actionCmd = ctrl_.PollActionCommand(now);
+        vehicleAction = ctrl_.PollAction(now);
         hasPendingWork_.store(ctrl_.HasPendingWork(), std::memory_order_release);
     }
 
@@ -83,24 +81,10 @@ void CarUtilsPlugin::TryDispatchWork()
         host_.log(rc == WS_OK ? WS_LOG_INFO : WS_LOG_WARN, msg);
     }
 
-    if (actionCmd.sendRemCommand) {
-        constexpr std::string_view cmd = kAllowedRemCmd;
-        uint32_t rc = WS_ERR_UNSUPPORTED;
-        if (cmd == kAllowedRemCmd) {
-            rc = host_.send_command(cmd);
-        }
-        if (rc != WS_ERR_UNSUPPORTED) {
-            host_.log(rc == WS_OK ? WS_LOG_INFO : WS_LOG_WARN,
-                      "car-utils: send_command(/rem) -> rc=" + std::to_string(rc));
-        } else {
-            const uint32_t actRc = host_.vehicle_action(WS_VEH_ACT_TOGGLE_BELT);
-            host_.log(actRc == WS_OK ? WS_LOG_INFO : WS_LOG_WARN,
-                      "car-utils: vehicle_action(TOGGLE_BELT) -> rc=" + std::to_string(actRc));
-        }
-    } else if (actionCmd.vehicleAction != 0u) {
-        const uint32_t rc = host_.vehicle_action(actionCmd.vehicleAction);
+    if (vehicleAction != 0u) {
+        const uint32_t rc = host_.vehicle_action(vehicleAction);
         const std::string msg =
-            std::string("car-utils: vehicle_action(") + ActionName(actionCmd.vehicleAction) +
+            std::string("car-utils: vehicle_action(") + ActionName(vehicleAction) +
             ") -> rc=" + std::to_string(rc);
         host_.log(rc == WS_OK ? WS_LOG_INFO : WS_LOG_WARN, msg);
     }
@@ -285,7 +269,11 @@ uint32_t CarUtilsPlugin::Init(ws::Host host)
 void CarUtilsPlugin::Shutdown()
 {
     scope_.reset();
-    hasPendingWork_.store(false, std::memory_order_release);
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        ctrl_.OnSessionEnd();
+        hasPendingWork_.store(false, std::memory_order_release);
+    }
     host_ = ws::Host{};
 }
 
