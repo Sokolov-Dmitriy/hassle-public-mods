@@ -85,6 +85,10 @@ TEST_CASE("OldCarsPlugin downloads assets via ws::Scope, learns CarsShop and cle
     REQUIRE(plugin.Init(fh.host()) == WS_OK);
     CHECK(fh.pages.count(oldcars::OldCarsPlugin::kPageId) == 1u);
     CHECK(fh.pages[oldcars::OldCarsPlugin::kPageId].shown);
+    CHECK(fh.pages[oldcars::OldCarsPlugin::kPageId].html.find("data-ws-mod=\"sokolovds.old-cars\"") !=
+          std::string::npos);
+    REQUIRE(!fh.evalHistory.empty());
+    CHECK(fh.evalHistory.front().second.find("data-ws-mod") != std::string::npos);
 
     fh.DrainTasksAndHttp();
 

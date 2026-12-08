@@ -154,7 +154,8 @@ uint32_t OldCarsPlugin::Init(ws::Host host)
         const bool badgesOn = host.prefs_get_bool(kPrefBadges3d, true);
         CarNames::Learned learned = LoadLearnedFile(dataDir);
 
-        const uint32_t regRc = host.ui_page_register(kPageId, "<div style=\"display:none\"></div>");
+        const uint32_t regRc = host.ui_page_register(
+            kPageId, "<div data-ws-mod=\"sokolovds.old-cars\" style=\"display:none\"></div>");
         if (regRc == WS_ERR_UNSUPPORTED) {
             return WS_ERR_UNSUPPORTED;
         }

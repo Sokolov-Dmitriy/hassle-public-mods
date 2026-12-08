@@ -54,7 +54,12 @@ void AssetSync::Reset()
 
 void AssetSync::ShowProgress(int32_t pct, const char* title, const char* text) const
 {
-    if (!host_.valid()) return;
+    ws::Host hostCopy;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        hostCopy = host_;
+    }
+    if (!hostCopy.valid()) return;
     ws::Notification n;
     n.kind = WS_TOAST_INFO;
     n.style = WS_NOTIFY_COMPACT;
@@ -62,19 +67,29 @@ void AssetSync::ShowProgress(int32_t pct, const char* title, const char* text) c
     n.tag = kNotifyTag;
     n.title = title ? title : "";
     n.text = text ? text : "";
-    host_.notify_ex(n);
+    hostCopy.notify_ex(n);
 }
 
 void AssetSync::DismissProgress() const
 {
-    if (!host_.valid()) return;
-    host_.notify_dismiss(kNotifyTag);
+    ws::Host hostCopy;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        hostCopy = host_;
+    }
+    if (!hostCopy.valid()) return;
+    hostCopy.notify_dismiss(kNotifyTag);
 }
 
 void AssetSync::ShowToast(const char* title, const char* text, uint32_t kind) const
 {
-    if (!host_.valid()) return;
-    host_.notify_toast(title ? title : "", text ? text : "", kind);
+    ws::Host hostCopy;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        hostCopy = host_;
+    }
+    if (!hostCopy.valid()) return;
+    hostCopy.notify_toast(title ? title : "", text ? text : "", kind);
 }
 
 void AssetSync::FinishSyncError(const char* reason)

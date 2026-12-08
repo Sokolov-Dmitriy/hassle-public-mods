@@ -192,7 +192,10 @@
     var tn = e.tagName;
     if (tn === 'INPUT' || tn === 'TEXTAREA' || tn === 'SCRIPT' || tn === 'STYLE') return true;
     if (e.id === 'hws-root') return true;
-    if (e.getAttribute && e.getAttribute('data-ws-page') !== null) return true;
+    if (e.getAttribute &&
+        (e.getAttribute('data-ws-page') !== null || e.getAttribute('data-ws-mod') !== null)) {
+      return true;
+    }
     var c = e.className;
     return typeof c === 'string' && c !== '' && C.X.test(c);
   }
