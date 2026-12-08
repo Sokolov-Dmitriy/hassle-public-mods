@@ -26,3 +26,6 @@
 ```powershell
 .\scripts\build-dev.ps1 -Mod clock -Test -Deploy
 ```
+
+## TODO
+- **Оптимизация Cohtml reflow в `ui/clock_hud.js` (по итогам ревью `0.1.0`)**: проредить проверки layout/DOM внутри `setInterval(tick, 25)` — вызывать `syncFrame()` (`offsetWidth`/`offsetHeight` в стиле `Workshop`) только при `apply()`, смене `hms` или ресайзе, а `hudOn()` (`getComputedStyle`) и `measureMap()` (`getBoundingClientRect`) — не чаще раза в `250–500` мс.
