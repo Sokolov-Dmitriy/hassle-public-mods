@@ -1,0 +1,54 @@
+{
+  "id": "sokolovds.gun-pack",
+  "name": "Прицелы и 3D-скины",
+  "version": "0.1.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "ui",
+  "categories": ["ui", "utilities"],
+  "subtag": "Оружие",
+  "description": "Коллекция из 520 обычных и 12 снайперских прицелов, а также 24 универсальных 3D-скинов для 18 видов оружия с визуальным каталогом-превью и докачкой PNG по необходимости с GitHub.",
+  "crosshair": true,
+  "weapon_visuals": true,
+  "requires": [],
+  "requires_api": ["hud.chat", "hud.ui", "ue5.core"],
+  "ui_slots": [],
+  "ui_modify": [],
+  "client_events": [],
+  "network_allowlist": ["raw.githubusercontent.com"],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/core/catalog.cpp",
+      "src/core/ui_scripts.cpp",
+      "src/runtime/file_cache.cpp",
+      "src/runtime/atlas_streamer.cpp",
+      "src/runtime/asset_loader.cpp",
+      "src/plugin/gun_pack_plugin.cpp"
+    ],
+    "include_dirs": ["src"],
+    "defines": [],
+    "deps": ["nlohmann_json"],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_catalog.cpp",
+      "tests/test_ui_scripts.cpp",
+      "tests/test_gun_pack_plugin.cpp"
+    ],
+    "test_sources": [
+      "src/core/catalog.cpp",
+      "src/core/ui_scripts.cpp",
+      "src/runtime/file_cache.cpp",
+      "src/runtime/atlas_streamer.cpp",
+      "src/runtime/asset_loader.cpp",
+      "src/plugin/gun_pack_plugin.cpp"
+    ],
+    "embed": [
+      "ui/guns_settings.css",
+      "ui/guns_settings.html",
+      "ui/guns_settings.js"
+    ]
+  }
+}
