@@ -135,7 +135,7 @@ inline ClockPos PosFromInt(int v)
 
 inline std::string ClockPageHtml()
 {
-    std::string out = "<style id=\"sokolovds-clock-style\">";
+    std::string out = "<style id=\"sokolovds-clock-style\" data-ws-mod=\"sokolovds.clock\">";
     out.append(detail::TrimTrailingWs(ws_assets::ui_clock_hud_css));
     out += "</style>";
     out.append(detail::TrimTrailingWs(ws_assets::ui_clock_hud_html));
@@ -176,7 +176,7 @@ inline std::string ClockResetLiftScript()
 
 inline std::string SettingsPageHtml()
 {
-    std::string out = "<style id=\"wsclk-set-css\">\n";
+    std::string out = "<style id=\"wsclk-set-css\" data-ws-mod=\"sokolovds.clock\">\n";
     out.append(detail::TrimTrailingWs(ws_assets::ui_clock_settings_css));
     out += "\n</style>\n";
     out.append(detail::TrimTrailingWs(ws_assets::ui_clock_settings_html));

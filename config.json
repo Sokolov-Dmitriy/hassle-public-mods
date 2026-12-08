@@ -11,7 +11,7 @@
   "requires": [],
   "requires_api": ["hud.ui", "hud.chat"],
   "ui_slots": [],
-  "ui_modify": [],
+  "ui_modify": ["Hud"],
   "client_events": [],
   "network_allowlist": [],
   "build": {

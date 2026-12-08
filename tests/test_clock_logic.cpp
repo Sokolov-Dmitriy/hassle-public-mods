@@ -107,6 +107,8 @@ TEST_CASE("Часы sokolovds.clock: стиль и позиционирован�
     const std::string js = wsclock::ClockInitScript(true, 15, wsclock::ClockStyle::Hassle, wsclock::ClockPos::BottomCenter);
 
     CHECK(html.find("id=\"sokolovds-clock\"") != std::string::npos);
+    CHECK(html.find("id=\"sokolovds-clock-style\" data-ws-mod=\"sokolovds.clock\"") != std::string::npos);
+    CHECK(html.find("data-ws-mod=\"sokolovds.clock\"") != std::string::npos);
     CHECK(html.find("id=\"sokolovds-clock-frame\"") != std::string::npos);
     CHECK(html.find("left:50%") != std::string::npos);
     CHECK(html.find("bottom:16px") != std::string::npos);
@@ -148,8 +150,13 @@ TEST_CASE("Часы sokolovds.clock: позиционирование под м�
     CHECK(js.find("style.marginBottom") != std::string::npos);
     CHECK(js.find("translateY(-") == std::string::npos);
     CHECK(js.find("window.__sokolovdsClockResetLift") != std::string::npos);
+    CHECK(js.find("savedMargin") != std::string::npos);
     CHECK(js.find("resetLift()") != std::string::npos);
     CHECK(js.find("d.style.bottom='16px'") != std::string::npos);
+
+    const std::string setHtml = wsclock::SettingsPageHtml();
+    CHECK(setHtml.find("id=\"wsclk-set-css\" data-ws-mod=\"sokolovds.clock\"") != std::string::npos);
+    CHECK(setHtml.find("<div id=\"wsclk-modal\" data-ws-mod=\"sokolovds.clock\">") != std::string::npos);
     CHECK(wsclock::ClockResetLiftScript() ==
           "try{if(window.__sokolovdsClockResetLift)window.__sokolovdsClockResetLift();}catch(e){}");
 }
