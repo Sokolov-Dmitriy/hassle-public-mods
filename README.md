@@ -1,5 +1,12 @@
 # Hassle Public Mods (`sokolovds.*`)
 
+[![CI](https://github.com/Sokolov-Dmitriy/hassle-public-mods/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Sokolov-Dmitriy/hassle-public-mods/actions/workflows/ci.yml)
+[![Coverage](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/Sokolov-Dmitriy/hassle-public-mods/badges/coverage.json)](https://github.com/Sokolov-Dmitriy/hassle-public-mods/actions/workflows/ci.yml)
+![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?logo=cplusplus&logoColor=white)
+![SDK ABI v1](https://img.shields.io/badge/Hassle%20Workshop-SDK%20v1-0EA5E9)
+![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows&logoColor=white)
+![Mods](https://img.shields.io/badge/Mods-6-16A34A)
+
 Единый монорепозиторий публичных модов **`sokolovds.*`** для **Hassle Workshop** (SDK ABI v1).
 Вся разработка ведётся в основной ветке (`master`), а каждый релиз конкретного мода выгружается в отдельную автономную ветку (`release/<id>/<version>`).
 
@@ -69,7 +76,8 @@ cmake --build --preset deploy-dev   # сборка + деплой всех 6 д�
 На `push` и `pull_request` в GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) запускаются три джобы:
 1. **`lint` (`ubuntu-latest`)** — проверяет манифесты `config.json`, пути, отсутствие запрещённых паттернов, стиль SDK (`rh_workshop_sdk.hpp` без прямого `rh_workshop_sdk.h` и `WS_HOST_HAS`), UTF-8 BOM у `.ps1` и (как предупреждение с `continue-on-error: true`) совпадение `v1/` и `deps/deps.json` с `Sokolov-Dmitriy/hassle-workshop-sdk`.
 2. **`build-msvc` (`windows-latest`)** — собирает все 6 модов (Release x64, `/W4 /we4715 /we4172 /we4700 /we4789`), прогоняет `ctest`, инспектирует PE32+ заголовки DLL (AMD64, `WorkshopPluginInit`, статический `/MT`) и проверяет автономную сборку + `ctest` каждого мода после `export-release-branch.ps1 -StageOnly`.
-3. **`build-clang` (`windows-latest`)** — собирает все 6 модов через `clang-cl` с жёсткими `-Werror=...` флагами, прогоняет `ctest`, инспекцию DLL и `clang-tidy` с профилем из `workshop-ci`.
+3. **`build-clang` (`windows-latest`)** — собирает все 6 модов через `clang-cl` с жёсткими `-Werror=...` флагами, прогоняет `ctest` со сбором покрытия тестами (`WS_ENABLE_COVERAGE=ON` + `llvm-cov`, сводка по модам пишется в Job Summary), инспекцию DLL и `clang-tidy` с профилем из `workshop-ci`.
+4. **`publish-badge` (`ubuntu-latest`, только `push` в `master`/`main`)** — публикует `coverage.json` для значка покрытия в отдельную orphan-ветку `badges`.
 
 Те же проверки можно прогнать локально из корня репозитория:
 

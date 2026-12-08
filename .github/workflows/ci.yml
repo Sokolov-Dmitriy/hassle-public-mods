@@ -190,14 +190,58 @@ jobs:
         run: |
           clang-cl --version
           clang-tidy --version
-          cmake -S . -B build/clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake -S . -B build/clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DWS_ENABLE_COVERAGE=ON
           cmake --build build/clang
 
       - name: Run unit & integration tests (ctest)
-        run: ctest --test-dir build/clang --output-on-failure
+        shell: pwsh
+        env:
+          LLVM_PROFILE_FILE: ${{ github.workspace }}/build/clang/profraw/test-%p-%m.profraw
+        run: |
+          New-Item -ItemType Directory -Force -Path build/clang/profraw | Out-Null
+          ctest --test-dir build/clang --output-on-failure
+
+      - name: Collect code coverage & write summary
+        shell: pwsh
+        run: |
+          python scripts/ci_check.py --collect-coverage build/clang --coverage-json build/clang/coverage.json --coverage-summary "$env:GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage badge JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-badge
+          path: build/clang/coverage.json
+          retention-days: 1
 
       - name: Inspect PE32+ DLL headers & static CRT
         run: python scripts/ci_check.py --check-dlls build/clang/plugins
 
       - name: Run clang-tidy static analysis
         run: python scripts/ci_check.py --run-clang-tidy build/clang
+
+  publish-badge:
+    name: Publish coverage badge
+    needs: [lint, build-msvc, build-clang]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download coverage badge JSON
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage-badge
+          path: badge_tmp
+
+      - name: Push orphan badges branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd badge_tmp
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan badges
+          git add coverage.json
+          git commit -q -m "chore(ci): update coverage badge"
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/badges

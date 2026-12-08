@@ -608,6 +608,210 @@ def run_clang_tidy(root: Path, build_dir: Path) -> int:
     return 0
 
 
+def find_llvm_tool(name: str) -> str | None:
+    found = shutil.which(name)
+    if found:
+        return found
+    win_llvm = Path(r"C:\Program Files\LLVM\bin") / f"{name}.exe"
+    if win_llvm.is_file():
+        return str(win_llvm)
+    return None
+
+
+def coverage_badge_color(pct: float) -> str:
+    if pct >= 80.0:
+        return "brightgreen"
+    if pct >= 70.0:
+        return "green"
+    if pct >= 60.0:
+        return "yellowgreen"
+    if pct >= 50.0:
+        return "yellow"
+    if pct >= 40.0:
+        return "orange"
+    return "red"
+
+
+def summarize_llvm_cov(root: Path, export_data: dict, mod_names: list[str]) -> dict:
+    """Агрегирует summary покрытия по файлам mods/<mod>/src/* из JSON llvm-cov export."""
+    root_prefix = root.resolve().as_posix().rstrip("/").lower() + "/"
+    known_mods = {m.lower(): m for m in mod_names}
+    dedup: dict[str, tuple[str, int, int, int, int]] = {}
+
+    data_entries = export_data.get("data") or []
+    files = (data_entries[0].get("files") if data_entries and isinstance(data_entries[0], dict) else None) or []
+
+    for entry in files:
+        raw_name = str(entry.get("filename") or "").replace("\\", "/")
+        norm = raw_name.lower()
+        if norm.startswith(root_prefix):
+            rel = raw_name[len(root_prefix) :]
+        else:
+            idx = norm.find("/mods/")
+            if idx != -1:
+                rel = raw_name[idx + 1 :]
+            elif norm.startswith("mods/"):
+                rel = raw_name
+            else:
+                continue
+
+        rel_norm = rel.lstrip("/")
+        parts = rel_norm.split("/")
+        if len(parts) < 4 or parts[0].lower() != "mods" or parts[2].lower() != "src":
+            continue
+        mod_key = parts[1].lower()
+        canonical_mod = known_mods.get(mod_key, parts[1])
+
+        summary = entry.get("summary") or {}
+        lines = summary.get("lines") or {}
+        funcs = summary.get("functions") or {}
+        lc = int(lines.get("covered") or 0)
+        lt = int(lines.get("count") or 0)
+        fc = int(funcs.get("covered") or 0)
+        ft = int(funcs.get("count") or 0)
+
+        key = rel_norm.lower()
+        prev = dedup.get(key)
+        if prev is None or (lc, lt) > (prev[1], prev[2]):
+            dedup[key] = (canonical_mod, lc, lt, fc, ft)
+
+    per_mod: dict[str, dict[str, int | float]] = {
+        m: {"lines_covered": 0, "lines_total": 0, "funcs_covered": 0, "funcs_total": 0, "files": 0, "line_pct": 0.0}
+        for m in mod_names
+    }
+    total_lc = 0
+    total_lt = 0
+    total_fc = 0
+    total_ft = 0
+
+    for mod_name, lc, lt, fc, ft in dedup.values():
+        bucket = per_mod.setdefault(
+            mod_name,
+            {"lines_covered": 0, "lines_total": 0, "funcs_covered": 0, "funcs_total": 0, "files": 0, "line_pct": 0.0},
+        )
+        bucket["lines_covered"] = int(bucket["lines_covered"]) + lc
+        bucket["lines_total"] = int(bucket["lines_total"]) + lt
+        bucket["funcs_covered"] = int(bucket["funcs_covered"]) + fc
+        bucket["funcs_total"] = int(bucket["funcs_total"]) + ft
+        bucket["files"] = int(bucket["files"]) + 1
+        total_lc += lc
+        total_lt += lt
+        total_fc += fc
+        total_ft += ft
+
+    for bucket in per_mod.values():
+        lt = int(bucket["lines_total"])
+        lc = int(bucket["lines_covered"])
+        bucket["line_pct"] = round((lc * 100.0 / lt), 1) if lt > 0 else 0.0
+
+    total_pct = round((total_lc * 100.0 / total_lt), 1) if total_lt > 0 else 0.0
+    return {
+        "files_counted": len(dedup),
+        "lines_covered": total_lc,
+        "lines_total": total_lt,
+        "funcs_covered": total_fc,
+        "funcs_total": total_ft,
+        "line_pct": total_pct,
+        "color": coverage_badge_color(total_pct),
+        "mods": per_mod,
+    }
+
+
+def render_coverage_markdown(summary: dict) -> str:
+    lines = [
+        "### Test Coverage (`mods/*/src/`, `llvm-cov`)",
+        "",
+        "| Mod | Files | Lines | Functions | Line Coverage |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for mod_name, m in summary["mods"].items():
+        lc = int(m["lines_covered"])
+        lt = int(m["lines_total"])
+        fc = int(m["funcs_covered"])
+        ft = int(m["funcs_total"])
+        pct = float(m["line_pct"])
+        lines.append(f"| `{mod_name}` | {m['files']} | {lc}/{lt} | {fc}/{ft} | **{pct:.1f}%** |")
+    lines.append(
+        f"| **Total** | **{summary['files_counted']}** | **{summary['lines_covered']}/{summary['lines_total']}** | **{summary['funcs_covered']}/{summary['funcs_total']}** | **{summary['line_pct']:.1f}%** |"
+    )
+    lines.append("")
+    return "\n".join(lines)
+
+
+def collect_coverage(
+    root: Path,
+    build_dir: Path,
+    json_out: Path | None,
+    summary_out: Path | None,
+) -> int:
+    llvm_profdata = find_llvm_tool("llvm-profdata")
+    llvm_cov = find_llvm_tool("llvm-cov")
+    if not llvm_profdata or not llvm_cov:
+        print("ERROR: llvm-profdata или llvm-cov не найдены в PATH", file=sys.stderr, flush=True)
+        return 1
+
+    profraw_dir = build_dir / "profraw"
+    profraws = sorted(profraw_dir.glob("*.profraw")) if profraw_dir.is_dir() else []
+    if not profraws:
+        print(f"ERROR: не найдены *.profraw в {profraw_dir}", file=sys.stderr, flush=True)
+        return 1
+
+    test_exes = sorted(build_dir.glob("*_tests.exe"))
+    if not test_exes:
+        print(f"ERROR: не найдены *_tests.exe в {build_dir}", file=sys.stderr, flush=True)
+        return 1
+
+    profdata_path = build_dir / "coverage.profdata"
+    merge_cmd = [llvm_profdata, "merge", "-sparse", *[str(p) for p in profraws], "-o", str(profdata_path)]
+    merge_proc = subprocess.run(merge_cmd, check=False)
+    if merge_proc.returncode != 0:
+        print(f"ERROR: llvm-profdata merge завершился с кодом {merge_proc.returncode}", file=sys.stderr, flush=True)
+        return merge_proc.returncode
+
+    export_cmd = [llvm_cov, "export", str(test_exes[0])]
+    for exe in test_exes[1:]:
+        export_cmd.extend(["-object", str(exe)])
+    export_cmd.extend([f"-instr-profile={profdata_path}", "--summary-only"])
+
+    export_proc = subprocess.run(export_cmd, capture_output=True, text=True, encoding="utf-8", check=False)
+    if export_proc.returncode != 0:
+        print(export_proc.stderr, file=sys.stderr, flush=True)
+        print(f"ERROR: llvm-cov export завершился с кодом {export_proc.returncode}", file=sys.stderr, flush=True)
+        return export_proc.returncode
+
+    export_data = json.loads(export_proc.stdout)
+    mod_names = [m.name for m in discover_mods(root)]
+    summary = summarize_llvm_cov(root, export_data, mod_names)
+    if summary["lines_total"] == 0:
+        print("ERROR: llvm-cov не вернул ни одной строки из mods/*/src/", file=sys.stderr, flush=True)
+        return 1
+
+    pct_str = f"{summary['line_pct']:.1f}%"
+    print(
+        f"[coverage] OK: lines={summary['lines_covered']}/{summary['lines_total']} ({pct_str}), "
+        f"functions={summary['funcs_covered']}/{summary['funcs_total']}, files={summary['files_counted']}",
+        flush=True,
+    )
+
+    if json_out is not None:
+        json_out.parent.mkdir(parents=True, exist_ok=True)
+        endpoint_payload = {
+            "schemaVersion": 1,
+            "label": "coverage",
+            "message": pct_str,
+            "color": summary["color"],
+        }
+        json_out.write_text(json.dumps(endpoint_payload, indent=2) + "\n", encoding="utf-8")
+
+    if summary_out is not None:
+        summary_out.parent.mkdir(parents=True, exist_ok=True)
+        md = render_coverage_markdown(summary)
+        with summary_out.open("a", encoding="utf-8") as fh:
+            fh.write(md + "\n")
+
+    return 0
+
+
 def main() -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
@@ -620,9 +824,18 @@ def main() -> int:
     parser.add_argument("--sdk-ref", default="master", help="Ветка/тег эталонного SDK")
     parser.add_argument("--check-dlls", type=Path, default=None, help="Проверить PE32+ заголовки собранных DLL в каталоге")
     parser.add_argument("--run-clang-tidy", type=Path, default=None, help="Прогнать clang-tidy по compile_commands.json")
+    parser.add_argument("--collect-coverage", type=Path, default=None, help="Собрать покрытие тестами (llvm-cov) из build-dir")
+    parser.add_argument("--coverage-json", type=Path, default=None, help="Путь для Shields.io endpoint JSON покрытия")
+    parser.add_argument("--coverage-summary", type=Path, default=None, help="Путь для дозаписи Markdown-таблицы покрытия")
 
     args = parser.parse_args()
-    if not (args.check_repo or args.check_sdk_sync or args.check_dlls or args.run_clang_tidy):
+    if not (
+        args.check_repo
+        or args.check_sdk_sync
+        or args.check_dlls
+        or args.run_clang_tidy
+        or args.collect_coverage
+    ):
         parser.print_help()
         return 2
 
@@ -635,6 +848,8 @@ def main() -> int:
         rc |= check_dlls(ROOT, args.check_dlls.resolve())
     if args.run_clang_tidy is not None:
         rc |= run_clang_tidy(ROOT, args.run_clang_tidy.resolve())
+    if args.collect_coverage is not None:
+        rc |= collect_coverage(ROOT, args.collect_coverage.resolve(), args.coverage_json, args.coverage_summary)
     return 1 if rc != 0 else 0
 
 

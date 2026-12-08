@@ -4,6 +4,8 @@
 # win_libs, deps, tests и индивидуальную цель <target>_deploy.
 include_guard(GLOBAL)
 
+option(WS_ENABLE_COVERAGE "Enable LLVM source-based code coverage on test targets (clang-cl)" OFF)
+
 function(_ws_read_manifest_arr mf_json key var_out)
     set(_res "")
     string(JSON _tp ERROR_VARIABLE _e TYPE "${mf_json}" "build" "${key}")
@@ -353,6 +355,28 @@ function(ws_add_workshop_plugin PLUGIN_DIR TARGET_NAME)
             $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
         if(_DEP_SRCS)
             set_source_files_properties(${_DEP_SRCS} PROPERTIES COMPILE_OPTIONS "/W0;/utf-8")
+        endif()
+        if(WS_ENABLE_COVERAGE AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+            if(NOT DEFINED _WS_CLANG_PROFILE_LIB)
+                execute_process(
+                    COMMAND "${CMAKE_CXX_COMPILER}" /clang:-print-resource-dir
+                    RESULT_VARIABLE _res_rc
+                    OUTPUT_VARIABLE _res_dir
+                    OUTPUT_STRIP_TRAILING_WHITESPACE)
+                if(NOT _res_rc EQUAL 0 OR NOT _res_dir)
+                    message(FATAL_ERROR "Не удалось определить resource-dir для ${CMAKE_CXX_COMPILER}")
+                endif()
+                file(TO_CMAKE_PATH "${_res_dir}" _res_dir_cmake)
+                set(_prof_candidate "${_res_dir_cmake}/lib/windows/clang_rt.profile-x86_64.lib")
+                if(NOT EXISTS "${_prof_candidate}")
+                    message(FATAL_ERROR "Не найден профиль-рантайм Clang: ${_prof_candidate}")
+                endif()
+                set(_WS_CLANG_PROFILE_LIB "${_prof_candidate}" CACHE INTERNAL "Clang profile runtime library" FORCE)
+            endif()
+            target_compile_options(${TARGET_NAME}_tests PRIVATE
+                $<$<COMPILE_LANGUAGE:CXX>:/clang:-fprofile-instr-generate>
+                $<$<COMPILE_LANGUAGE:CXX>:/clang:-fcoverage-mapping>)
+            target_link_libraries(${TARGET_NAME}_tests PRIVATE "${_WS_CLANG_PROFILE_LIB}")
         endif()
         add_test(NAME ${TARGET_NAME}_tests COMMAND ${TARGET_NAME}_tests)
     endif()
