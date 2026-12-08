@@ -1,11 +1,15 @@
 # Hassle Public Mods — правила репозитория `hassle-public-mods`
 
-**Сначала прочитай [..\AGENTS.md](../AGENTS.md) и [..\reseller-workshop\AGENTS.md](../reseller-workshop/AGENTS.md)** — там общие запреты (не коммитить, не трогать git-индекс и прод, не раскрывать секреты), правила SDK v1 и требования к тестам.
+## Общие ограничения
+
+- **Не делать `git commit` / `push` / `merge` / `rebase` / `checkout` / `stash` / `reset`** и не трогать git-индекс без явной просьбы владельца.
+- **Секреты не добавлять**: в публичный репозиторий не должны попадать токены, приватные ключи, логи игроков и внутренние документы.
+- **Запреты SDK и CI**: запрещены прямые WinAPI-сети/потоки/инъекции/запуск процессов (в т.ч. `std::thread`, `CreateThread`), самообновление, удалённый JS (`fetch`, `eval`, `MutationObserver`), а также бинарные/скриптовые файлы внутри `mods/*/src/`, `mods/*/tests/`, `mods/*/ui/`. Обязательные тесты и сборка должны оставаться зелёными.
 
 ## Структура
 
-- `v1/rh_workshop_sdk.h`, `v1/rh_workshop_sdk.hpp` — единая каноническая копия SDK v1 (синхронизируется из `..\reseller-workshop\workshop-sdk\v1\`).
-- `deps/deps.json` — общий манифест зависимостей для всех модулей.
+- `v1/rh_workshop_sdk.h`, `v1/rh_workshop_sdk.hpp` — каноническая копия SDK v1 (синхронизируется с [`Sokolov-Dmitriy/hassle-workshop-sdk`](https://github.com/Sokolov-Dmitriy/hassle-workshop-sdk)).
+- `deps/deps.json` — общий манифест allowlist-зависимостей для всех модулей.
 - `cmake/workshop_plugin.cmake` — общая CMake-функция сборки всех модов из `mods/` (с изолированной папкой `generated/<target>` для `build.embed` и строгими флагами `/we4715 /we4172 /we4700 /we4789` для MSVC, `-Werror=...` для `clang-cl`).
 - `cmake/standalone_CMakeLists.txt` и `cmake/standalone_CMakePresets.json` — шаблоны для автономного экспорта в релизные ветки (с тем же набором строгих флагов компилятора).
 - `mods/`:
@@ -17,8 +21,8 @@
   - `minigames` (`sokolovds.minigames`) — Google Динозаврик на экране очереди подключения.
 - `scripts/build-dev.ps1` — сборка, тесты и деплой всех или выбранных дев-плагинов.
 - `scripts/export-release-branch.ps1` — сборка автономного дерева одного мода (без `assets/` и `tools/`) и создание коммита в `release/<id>/<version>`.
-- `scripts/ci_check.py` — локальная и CI-проверка контракта `config.json`, стиля `rh_workshop_sdk.hpp`, PE32+ заголовков DLL (`/MT`, `WorkshopPluginInit`), `clang-tidy` и сверка SHA-256 SDK с `Sokolov-Dmitriy/hassle-workshop-sdk`.
-- `.github/workflows/ci.yml` — публичный GitHub Actions CI (`lint`, `build-msvc` + автономная сборка staged-веток всех 6 модов, `build-clang` + `clang-tidy`).
+- `scripts/ci_check.py` — локальная и CI-проверка контракта `config.json`, стиля `rh_workshop_sdk.hpp`, PE32+ заголовков DLL (`/MT`, `WorkshopPluginInit`), `clang-tidy`, покрытия `llvm-cov` и сверки SHA-256 SDK с `Sokolov-Dmitriy/hassle-workshop-sdk`.
+- `.github/workflows/ci.yml` — публичный GitHub Actions CI (`lint`, `build-msvc` + автономная сборка staged-веток всех 6 модов, `build-clang` + `llvm-cov` + `clang-tidy`, `publish-badge`).
 
 ## Требования ревью и гигиены модов
 
@@ -36,7 +40,7 @@
    `powershell -ExecutionPolicy Bypass -File .\scripts\build-dev.ps1 -Test`
 3. Проверить PE32+ заголовки и статический `/MT` у собранных DLL:
    `python .\scripts\ci_check.py --check-dlls .\build\release\plugins`
-4. Для затронутых модов проверить экспорт и проход `scan_sources.py`:
+4. Для затронутых модов проверить staging-экспорт:
    `powershell -ExecutionPolicy Bypass -File .\scripts\export-release-branch.ps1 -Mod <mod> -StageOnly`
 5. При закрытой игре задеплоить дев-плагины в `Documents\Hassle Online\Workshop\dev\`:
    `powershell -ExecutionPolicy Bypass -File .\scripts\build-dev.ps1 -Deploy`

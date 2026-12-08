@@ -6,6 +6,7 @@
 ![SDK ABI v1](https://img.shields.io/badge/Hassle%20Workshop-SDK%20v1-0EA5E9)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20x64-0078D6?logo=windows&logoColor=white)
 ![Mods](https://img.shields.io/badge/Mods-6-16A34A)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Единый монорепозиторий публичных модов **`sokolovds.*`** для **Hassle Workshop** (SDK ABI v1).
 Вся разработка ведётся в основной ветке (`master`), а каждый релиз конкретного мода выгружается в отдельную автономную ветку (`release/<id>/<version>`).

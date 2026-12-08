@@ -7,3 +7,5 @@ out/
 _stage/
 *.user
 *.suo
+__pycache__/
+*.py[cod]
