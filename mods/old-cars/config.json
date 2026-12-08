@@ -1,0 +1,68 @@
+{
+  "id": "sokolovds.old-cars",
+  "name": "Настоящие марки авто",
+  "version": "1.0.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "description": "Возвращает реальные названия автомобилей в интерфейсах, оригинальные 2D-логотипы марок в автосалонах и 3D-шильдики на моделях машин.",
+  "category": "transport",
+  "categories": ["transport", "ui"],
+  "subtag": "Авто",
+  "requires_api": [
+    "hud.ui",
+    "ue5.core"
+  ],
+  "notifications": {
+    "enabled": true,
+    "progress": true
+  },
+  "vehicle_visuals": true,
+  "ui_modify": [
+    "CarsShop",
+    "MainMenu",
+    "InventoryNew",
+    "Stall",
+    "TradeItems"
+  ],
+  "network_allowlist": [
+    "raw.githubusercontent.com"
+  ],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/core/car_names_util.cpp",
+      "src/core/assets_manifest.cpp",
+      "src/runtime/file_io.cpp",
+      "src/runtime/script_queue.cpp",
+      "src/runtime/asset_sync.cpp",
+      "src/plugin/old_cars_plugin.cpp"
+    ],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_car_names.cpp",
+      "tests/test_assets_manifest.cpp",
+      "tests/test_old_cars_plugin.cpp"
+    ],
+    "test_sources": [
+      "src/core/car_names_util.cpp",
+      "src/core/assets_manifest.cpp",
+      "src/runtime/file_io.cpp",
+      "src/runtime/script_queue.cpp",
+      "src/runtime/asset_sync.cpp",
+      "src/plugin/old_cars_plugin.cpp"
+    ],
+    "include_dirs": [
+      "src"
+    ],
+    "deps": [
+      "nlohmann_json",
+      "miniz",
+      "picosha2"
+    ],
+    "win_libs": [],
+    "embed": [
+      "ui/old_cars_rt.js"
+    ]
+  }
+}

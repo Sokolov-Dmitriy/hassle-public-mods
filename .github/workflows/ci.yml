@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Contract & SDK style checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check manifests & SDK style
+        run: python3 scripts/ci_check.py --check-repo
+
+      - name: Check SDK parity with hassle-workshop-sdk
+        continue-on-error: true
+        run: python3 scripts/ci_check.py --check-sdk-sync
+
+  build-msvc:
+    name: Build, test & stage (MSVC x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache allowlisted dependencies
+        uses: actions/cache@v4
+        with:
+          path: .workshop-deps
+          key: workshop-deps-${{ hashFiles('deps/deps.json') }}
+
+      - name: Setup MSVC x64 toolchain
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure & build all mods (Release)
+        run: |
+          cmake -S . -B build/release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/release
+
+      - name: Run unit & integration tests (ctest)
+        run: ctest --test-dir build/release --output-on-failure
+
+      - name: Inspect PE32+ DLL headers & static CRT
+        run: python scripts/ci_check.py --check-dlls build/release/plugins
+
+      - name: Verify standalone staging & tests for every mod
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $depsDir = (Join-Path $env:GITHUB_WORKSPACE '.workshop-deps') -replace '\\', '/'
+          foreach ($mod in @('clock', 'gun-pack', 'skin-changer', 'old-cars', 'car-utils', 'minigames')) {
+            Write-Host "=== Standalone build: $mod ==="
+            & ./scripts/export-release-branch.ps1 -Mod $mod -StageOnly -SkipScan
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            cmake -S "build/stage/$mod" -B "build/stage-build/$mod" -G Ninja -DCMAKE_BUILD_TYPE=Release -DWS_DEPS_DIR="$depsDir"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            cmake --build "build/stage-build/$mod"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            ctest --test-dir "build/stage-build/$mod" --output-on-failure
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+            Remove-Item -Recurse -Force "build/stage-build/$mod"
+          }
+
+  build-clang:
+    name: Build, test & clang-tidy (clang-cl x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache allowlisted dependencies
+        uses: actions/cache@v4
+        with:
+          path: .workshop-deps
+          key: workshop-deps-${{ hashFiles('deps/deps.json') }}
+
+      - name: Setup MSVC x64 environment
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Add LLVM tools to PATH
+        shell: pwsh
+        run: |
+          $llvmBin = 'C:\Program Files\LLVM\bin'
+          if (Test-Path $llvmBin) {
+            Add-Content -Path $env:GITHUB_PATH -Value $llvmBin
+          }
+
+      - name: Configure & build all mods with clang-cl
+        run: |
+          clang-cl --version
+          clang-tidy --version
+          cmake -S . -B build/clang -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+          cmake --build build/clang
+
+      - name: Run unit & integration tests (ctest)
+        run: ctest --test-dir build/clang --output-on-failure
+
+      - name: Inspect PE32+ DLL headers & static CRT
+        run: python scripts/ci_check.py --check-dlls build/clang/plugins
+
+      - name: Run clang-tidy static analysis
+        run: python scripts/ci_check.py --run-clang-tidy build/clang

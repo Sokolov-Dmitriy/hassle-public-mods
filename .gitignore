@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+.workshop-deps/
+.idea/
+.vs/
+out/
+_stage/
+*.user
+*.suo

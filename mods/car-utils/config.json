@@ -1,0 +1,39 @@
+{
+  "id": "sokolovds.car-utils",
+  "name": "Авторемень и двери",
+  "version": "0.1.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "transport",
+  "categories": ["transport", "utilities"],
+  "subtag": "Авто",
+  "description": "Автоматически пристёгивает ремень (водитель и пассажир, с подтверждением и повтором), закрывает двери (не трогая машины с сигнализацией и мототранспорт), заводит двигатель и автоматически выбирает топливо / запускает заправку на АЗС.",
+  "requires": [],
+  "send_commands": ["/rem"],
+  "ui_slots": [],
+  "ui_modify": [],
+  "client_events": [],
+  "vehicle_control": true,
+  "requires_api": ["hud.chat", "hud.ui", "hud.vehicle", "vehicle.control"],
+  "optional_api": ["ue5.vehicle"],
+  "network_allowlist": [],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/plugin/car_utils_plugin.cpp"
+    ],
+    "include_dirs": ["src"],
+    "defines": [],
+    "deps": [],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_vehicle_controller.cpp",
+      "tests/test_car_utils_plugin.cpp"
+    ],
+    "test_sources": [
+      "src/plugin/car_utils_plugin.cpp"
+    ]
+  }
+}

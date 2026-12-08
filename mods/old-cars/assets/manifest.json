@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "ui_logos": {
+    "file": "ui_logos.zip",
+    "bytes": 563523,
+    "sha256": "0f5d1f779be1c57dff23eb86d7ae9b5ad442df528aa64382f451501ad5cd5352",
+    "count": 166
+  },
+  "badge_packs": [
+    {
+      "file": "badges_p1.zip",
+      "bytes": 2279076,
+      "sha256": "eba4effadd66bdc86bf21160a8979ae5a6ecdda40bb8f2bf8bc06b490533b56e",
+      "count": 78
+    },
+    {
+      "file": "badges_p2.zip",
+      "bytes": 2295383,
+      "sha256": "e1b1e960ba8723be282c8e894a9cb87f90b522bb3555e6077660813aaf21b9a4",
+      "count": 64
+    },
+    {
+      "file": "badges_p3.zip",
+      "bytes": 1094948,
+      "sha256": "803d1850d2db914f123135d94889eb0d9943d94bb394c140af576d9e474d0840",
+      "count": 24
+    }
+  ],
+  "badge_count": 166,
+  "svg_count": 166
+}

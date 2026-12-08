@@ -1,0 +1,42 @@
+{
+  "id": "sokolovds.minigames",
+  "name": "Мини-игры в очереди",
+  "version": "0.1.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "utilities",
+  "categories": ["utilities", "ui"],
+  "subtag": "Очередь",
+  "description": "Классический Google Динозаврик (1-в-1 Chrome Dino) на экране очереди на сервер. В настройках можно задать, при какой очереди показывать игру (по умолчанию больше 20). Автоматически скрывается при входе на сервер.",
+  "requires": [],
+  "requires_api": ["hud.chat", "hud.ui"],
+  "optional_api": [],
+  "ui_slots": [],
+  "ui_modify": [],
+  "client_events": [],
+  "network_allowlist": [],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/plugin/minigames_plugin.cpp"
+    ],
+    "include_dirs": ["src"],
+    "defines": [],
+    "deps": [],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_queue_dino.cpp",
+      "tests/test_minigames_plugin.cpp"
+    ],
+    "test_sources": [
+      "src/plugin/minigames_plugin.cpp"
+    ],
+    "embed": [
+      "ui/dino_overlay.css",
+      "ui/dino_overlay.html",
+      "ui/dino_overlay.js"
+    ]
+  }
+}
