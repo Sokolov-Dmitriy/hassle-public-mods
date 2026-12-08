@@ -20,9 +20,9 @@ var hmsEl=root.querySelector('#sokolovds-clock-hms');
 var msEl=root.querySelector('#sokolovds-clock-ms');
 if(!frame||!body||!ico||!hmsEl||!msEl)return;
 var SET={on:!!v,sz:szc(s),st:stc(st),pos:poc(po),hh:(hh===undefined?true:!!hh)};
-var lastFW=0,lastFH=0,lastMap=null,posTick=0,needPlace=true,liftedEl=null,appliedLift=0;
+var lastFW=0,lastFH=0,lastMap=null,posTick=0,needPlace=true,liftedEl=null,appliedLift=0,savedMargin='';
 function resetLift(){
- if(liftedEl){try{liftedEl.style.marginBottom='';}catch(e){}liftedEl=null;appliedLift=0;}
+ if(liftedEl){try{liftedEl.style.marginBottom=savedMargin;}catch(e){}liftedEl=null;appliedLift=0;savedMargin='';}
 }
 window.__sokolovdsClockResetLift=resetLift;
 function syncFrame(){
@@ -106,6 +106,7 @@ function place(forceMeasure){
   if(liftedEl&&liftedEl!==lastMap.wrap)resetLift();
   if(needLift>0){
    var mb=needLift+'px';
+   if(liftedEl!==lastMap.wrap){savedMargin=lastMap.wrap.style.marginBottom||'';}
    if(lastMap.wrap.style.marginBottom!==mb)lastMap.wrap.style.marginBottom=mb;
    liftedEl=lastMap.wrap;appliedLift=needLift;
   }else{
