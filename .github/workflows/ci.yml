@@ -113,12 +113,74 @@ jobs:
         with:
           arch: x64
 
-      - name: Add LLVM tools to PATH
+      - name: Select or upgrade LLVM matching MSVC STL
         shell: pwsh
         run: |
-          $llvmBin = 'C:\Program Files\LLVM\bin'
-          if (Test-Path $llvmBin) {
-            Add-Content -Path $env:GITHUB_PATH -Value $llvmBin
+          $ErrorActionPreference = 'Stop'
+
+          $reqClangMajor = 0
+          if ($env:VCToolsInstallDir) {
+            $yvalsPath = Join-Path $env:VCToolsInstallDir 'include\yvals_core.h'
+            if (Test-Path $yvalsPath) {
+              $m = Select-String -Path $yvalsPath -Pattern 'expected Clang (\d+)' | Select-Object -First 1
+              if ($m) {
+                $reqClangMajor = [int]$m.Matches[0].Groups[1].Value
+              }
+            }
+          }
+          Write-Host "MSVC STL requires Clang >= $reqClangMajor"
+
+          function Get-LlvmCandidate([string]$binDir) {
+            if (-not $binDir -or -not (Test-Path $binDir)) { return $null }
+            $cl = Join-Path $binDir 'clang-cl.exe'
+            $tidy = Join-Path $binDir 'clang-tidy.exe'
+            if (-not ((Test-Path $cl) -and (Test-Path $tidy))) { return $null }
+            $verText = (& $cl --version 2>&1 | Out-String)
+            $mv = [regex]::Match($verText, 'clang version (\d+)')
+            $major = if ($mv.Success) { [int]$mv.Groups[1].Value } else { 0 }
+            [pscustomobject]@{ BinDir = $binDir; Major = $major }
+          }
+
+          function Find-BestLlvm([int]$minMajor) {
+            $dirs = @()
+            if ($env:VSINSTALLDIR) {
+              $dirs += (Join-Path $env:VSINSTALLDIR 'VC\Tools\Llvm\x64\bin')
+            }
+            $dirs += 'C:\Program Files\LLVM\bin'
+
+            $cands = @()
+            foreach ($d in $dirs) {
+              $c = Get-LlvmCandidate $d
+              if ($c) {
+                Write-Host "Found LLVM $($c.Major) at $($c.BinDir)"
+                $cands += $c
+              }
+            }
+            $match = $cands | Where-Object { $_.Major -ge $minMajor } | Select-Object -First 1
+            if ($match) { return $match }
+            return ($cands | Sort-Object -Property Major -Descending | Select-Object -First 1)
+          }
+
+          $best = Find-BestLlvm $reqClangMajor
+          if (-not $best -or ($reqClangMajor -gt 0 -and $best.Major -lt $reqClangMajor)) {
+            Write-Host "Preinstalled LLVM is older than Clang $reqClangMajor; upgrading via choco..."
+            choco upgrade llvm -y --no-progress
+            if ($LASTEXITCODE -ne 0) {
+              choco install llvm -y --no-progress
+            }
+            $best = Find-BestLlvm $reqClangMajor
+          }
+
+          if (-not $best) {
+            throw "Neither clang-cl.exe nor clang-tidy.exe found after setup."
+          }
+
+          Add-Content -Path $env:GITHUB_PATH -Value $best.BinDir
+          Write-Host "Using LLVM $($best.Major) from $($best.BinDir)"
+
+          if ($reqClangMajor -gt 0 -and $best.Major -lt $reqClangMajor) {
+            Write-Host "::warning::LLVM $($best.Major) is still older than MSVC STL Clang $reqClangMajor; setting _ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
+            Add-Content -Path $env:GITHUB_ENV -Value 'CXXFLAGS=/D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'
           }
 
       - name: Configure & build all mods with clang-cl

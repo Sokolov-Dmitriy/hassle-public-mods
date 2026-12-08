@@ -302,9 +302,9 @@ function(ws_add_workshop_plugin PLUGIN_DIR TARGET_NAME)
     target_compile_features(${TARGET_NAME} PRIVATE ${_CXX_FEAT})
     target_include_directories(${TARGET_NAME} PRIVATE ${_FULL_INCS} ${_DEP_INCS})
     target_compile_definitions(${TARGET_NAME} PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS ${_DEFS} ${_DEP_DEFS})
-    set(_AUTHOR_COMPILE_OPTS /W4 /utf-8 $<$<NOT:$<CONFIG:Debug>>:/guard:cf>)
+    set(_AUTHOR_CXX_OPTS /W4 /utf-8)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
-        list(APPEND _AUTHOR_COMPILE_OPTS
+        list(APPEND _AUTHOR_CXX_OPTS
             /clang:-Werror=return-type
             /clang:-Werror=dangling
             /clang:-Werror=return-stack-address
@@ -315,10 +315,12 @@ function(ws_add_workshop_plugin PLUGIN_DIR TARGET_NAME)
             /clang:-Werror=delete-incomplete
             /clang:-Werror=nonnull)
     elseif(MSVC)
-        list(APPEND _AUTHOR_COMPILE_OPTS /we4715 /we4172 /we4700 /we4789)
+        list(APPEND _AUTHOR_CXX_OPTS /we4715 /we4172 /we4700 /we4789)
     endif()
-    set_source_files_properties(${_FULL_SRCS} PROPERTIES
-        COMPILE_OPTIONS "${_AUTHOR_COMPILE_OPTS}")
+    foreach(_opt IN LISTS _AUTHOR_CXX_OPTS)
+        target_compile_options(${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:${_opt}>)
+    endforeach()
+    target_compile_options(${TARGET_NAME} PRIVATE $<$<AND:$<COMPILE_LANGUAGE:CXX>,$<NOT:$<CONFIG:Debug>>>:/guard:cf>)
     if(_DEP_SRCS)
         set_source_files_properties(${_DEP_SRCS} PROPERTIES COMPILE_OPTIONS "/W0;/utf-8")
     endif()
@@ -346,7 +348,9 @@ function(ws_add_workshop_plugin PLUGIN_DIR TARGET_NAME)
         target_compile_features(${TARGET_NAME}_tests PRIVATE ${_CXX_FEAT})
         target_include_directories(${TARGET_NAME}_tests PRIVATE ${_FULL_INCS} ${_DEP_INCS} "${WS_DEPS_DIR}/doctest/include")
         target_compile_definitions(${TARGET_NAME}_tests PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS ${_DEFS} ${_DEP_DEFS})
-        set_source_files_properties(${_TEST_SRCS} PROPERTIES COMPILE_OPTIONS "/W4;/utf-8")
+        target_compile_options(${TARGET_NAME}_tests PRIVATE
+            $<$<COMPILE_LANGUAGE:CXX>:/W4>
+            $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
         if(_DEP_SRCS)
             set_source_files_properties(${_DEP_SRCS} PROPERTIES COMPILE_OPTIONS "/W0;/utf-8")
         endif()

@@ -6,8 +6,8 @@
 
 - `v1/rh_workshop_sdk.h`, `v1/rh_workshop_sdk.hpp` — единая каноническая копия SDK v1 (синхронизируется из `..\reseller-workshop\workshop-sdk\v1\`).
 - `deps/deps.json` — общий манифест зависимостей для всех модулей.
-- `cmake/workshop_plugin.cmake` — общая CMake-функция сборки всех модов из `mods/` (с изолированной папкой `generated/<target>` для `build.embed`).
-- `cmake/standalone_CMakeLists.txt` и `cmake/standalone_CMakePresets.json` — шаблоны для автономного экспорта в релизные ветки.
+- `cmake/workshop_plugin.cmake` — общая CMake-функция сборки всех модов из `mods/` (с изолированной папкой `generated/<target>` для `build.embed` и строгими флагами `/we4715 /we4172 /we4700 /we4789` для MSVC, `-Werror=...` для `clang-cl`).
+- `cmake/standalone_CMakeLists.txt` и `cmake/standalone_CMakePresets.json` — шаблоны для автономного экспорта в релизные ветки (с тем же набором строгих флагов компилятора).
 - `mods/`:
   - `clock` (`sokolovds.clock`) — часы с миллисекундами на экране.
   - `gun-pack` (`sokolovds.gun-pack`) — каталог прицелов и 3D-скинов оружия (`/guns`).
@@ -17,6 +17,8 @@
   - `minigames` (`sokolovds.minigames`) — Google Динозаврик на экране очереди подключения.
 - `scripts/build-dev.ps1` — сборка, тесты и деплой всех или выбранных дев-плагинов.
 - `scripts/export-release-branch.ps1` — сборка автономного дерева одного мода (без `assets/` и `tools/`) и создание коммита в `release/<id>/<version>`.
+- `scripts/ci_check.py` — локальная и CI-проверка контракта `config.json`, стиля `rh_workshop_sdk.hpp`, PE32+ заголовков DLL (`/MT`, `WorkshopPluginInit`), `clang-tidy` и сверка SHA-256 SDK с `Sokolov-Dmitriy/hassle-workshop-sdk`.
+- `.github/workflows/ci.yml` — публичный GitHub Actions CI (`lint`, `build-msvc` + автономная сборка staged-веток всех 6 модов, `build-clang` + `clang-tidy`).
 
 ## Требования ревью и гигиены модов
 
@@ -28,9 +30,13 @@
 
 ## Проверка после правок
 
-1. Запустить сборку и все юнит-тесты:
+1. Проверить контракты, стиль SDK и синхронизацию с эталонным SDK:
+   `python .\scripts\ci_check.py --check-repo` (и опционально `--check-sdk-sync` для сверки с `Sokolov-Dmitriy/hassle-workshop-sdk`).
+2. Запустить сборку и все юнит-тесты:
    `powershell -ExecutionPolicy Bypass -File .\scripts\build-dev.ps1 -Test`
-2. Для затронутых модов проверить экспорт и проход `scan_sources.py`:
+3. Проверить PE32+ заголовки и статический `/MT` у собранных DLL:
+   `python .\scripts\ci_check.py --check-dlls .\build\release\plugins`
+4. Для затронутых модов проверить экспорт и проход `scan_sources.py`:
    `powershell -ExecutionPolicy Bypass -File .\scripts\export-release-branch.ps1 -Mod <mod> -StageOnly`
-3. При закрытой игре задеплоить дев-плагины в `Documents\Hassle Online\Workshop\dev\`:
+5. При закрытой игре задеплоить дев-плагины в `Documents\Hassle Online\Workshop\dev\`:
    `powershell -ExecutionPolicy Bypass -File .\scripts\build-dev.ps1 -Deploy`
