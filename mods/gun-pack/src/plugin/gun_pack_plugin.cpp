@@ -771,6 +771,7 @@ void GunPackPlugin::Shutdown()
         host_.crosshair_clear(WS_CROSSHAIR_ALL);
         host_.weapon_skin_clear();
         if (pageReg) {
+            host_.ui_page_eval(kSettingsPageId, SettingsCleanupScript());
             host_.ui_page_hide(kSettingsPageId);
             host_.ui_page_unregister(kSettingsPageId);
         }

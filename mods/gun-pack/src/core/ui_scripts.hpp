@@ -57,6 +57,7 @@ struct UiStateSnapshot {
 
 std::string SettingsPageHtml();
 std::string SettingsBootScript();
+std::string SettingsCleanupScript();
 std::vector<std::string> BuildAtlasChunkScripts(std::string_view kind, std::string_view b64);
 std::string BuildCatalogScript(const GunsCatalog& cat);
 std::string BuildStateScript(const UiStateSnapshot& st);

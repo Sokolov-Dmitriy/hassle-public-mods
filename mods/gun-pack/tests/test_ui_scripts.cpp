@@ -20,6 +20,8 @@ TEST_CASE("UI HTML, boot script and JS state builders stay within Gameface/host 
     const std::string pageHtml = wsguns::SettingsPageHtml();
     CHECK(pageHtml.size() < wsguns::kMaxUiPayloadBytes);
     CHECK(pageHtml.find("<script") == std::string::npos);
+    CHECK(pageHtml.find("id=\"wsguns-css\" data-ws-mod=\"sokolovds.gun-pack\"") != std::string::npos);
+    CHECK(pageHtml.find("<div id=\"wsguns-modal\" class=\"wsg-bg-dark\" data-ws-mod=\"sokolovds.gun-pack\">") != std::string::npos);
     CHECK(pageHtml.find("wsguns-modal") != std::string::npos);
     CHECK(pageHtml.find("Прицелы") != std::string::npos);
     CHECK(pageHtml.find("Оружие") != std::string::npos);
@@ -34,6 +36,12 @@ TEST_CASE("UI HTML, boot script and JS state builders stay within Gameface/host 
     CHECK(boot.find("(root);") != std::string::npos);
     CHECK(boot.find("toggle_sniper") != std::string::npos);
     CHECK(boot.find("__wsgunsDragBound") != std::string::npos);
+    CHECK(boot.find("data-ws-mod") != std::string::npos);
+    CHECK(boot.find("__wsgunsCleanup") != std::string::npos);
+    CHECK(boot.find("removeEventListener") != std::string::npos);
+
+    const std::string cleanup = wsguns::SettingsCleanupScript();
+    CHECK(cleanup == "try{if(window.__wsgunsCleanup)window.__wsgunsCleanup();}catch(e){}");
 
     const std::string catJs = wsguns::BuildCatalogScript(cat);
     CHECK(catJs.size() < wsguns::kMaxUiPayloadBytes);

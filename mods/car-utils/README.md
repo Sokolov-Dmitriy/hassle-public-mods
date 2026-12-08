@@ -15,3 +15,7 @@
 ```powershell
 .\scripts\build-dev.ps1 -Mod car-utils -Test -Deploy
 ```
+
+## TODO
+- **По итогам ревью `0.1.0` (`FAIR_PLAY`)**: рассмотреть выключение `auto_refuel` по умолчанию (`false`), чтобы при первом открытии АЗС без явного включения опции у игрока не списывались деньги за полный бак `100%`.
+- **По итогам ревью `0.1.0` (`STABILITY`)**: перенести вызов `TryDispatchWork()` (`vehicle_refuel` / `prefs_set_str`) из синхронного колбэка `OnVehicleEvent` (`vehicle_subscribe`) на асинхронный `task_post` / `task_timer`.

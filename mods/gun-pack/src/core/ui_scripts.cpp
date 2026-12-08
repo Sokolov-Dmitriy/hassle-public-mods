@@ -43,7 +43,7 @@ std::string AtlasMetaToJs(const AtlasMeta& am)
 
 std::string SettingsPageHtml()
 {
-    std::string out = "<style id=\"wsguns-css\">\n";
+    std::string out = "<style id=\"wsguns-css\" data-ws-mod=\"sokolovds.gun-pack\">\n";
     out.append(TrimTrailingWs(ws_assets::ui_guns_settings_css));
     out += "\n</style>\n";
     out.append(TrimTrailingWs(ws_assets::ui_guns_settings_html));
@@ -55,6 +55,11 @@ std::string SettingsBootScript()
     std::string js(TrimTrailingWs(ws_assets::ui_guns_settings_js));
     js += "(root);";
     return js;
+}
+
+std::string SettingsCleanupScript()
+{
+    return "try{if(window.__wsgunsCleanup)window.__wsgunsCleanup();}catch(e){}";
 }
 
 std::vector<std::string> BuildAtlasChunkScripts(std::string_view kind, std::string_view b64)

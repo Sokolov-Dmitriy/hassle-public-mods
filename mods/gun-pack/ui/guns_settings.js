@@ -31,7 +31,11 @@ function syncAtlasStyle(){
   if(C.chUri)css+='.wsg-spr-ch{background-image:url("'+C.chUri+'");}';
   if(C.snUri)css+='.wsg-spr-sn{background-image:url("'+C.snUri+'");}';
   if(C.skUri)css+='.wsg-spr-sk{background-image:url("'+C.skUri+'");}';
-  var el=document.getElementById('wsg-atlas-css');
+  var oldOut=document.getElementById('wsg-atlas-css');
+  if(oldOut&&(!root.contains||!root.contains(oldOut))&&oldOut.parentNode){
+    oldOut.parentNode.removeChild(oldOut);
+  }
+  var el=root.querySelector('#wsg-atlas-css');
   if(!css){
     if(el&&el.parentNode)el.parentNode.removeChild(el);
     return;
@@ -39,7 +43,8 @@ function syncAtlasStyle(){
   if(!el){
     el=document.createElement('style');
     el.id='wsg-atlas-css';
-    (document.head||document.body||root).appendChild(el);
+    el.setAttribute('data-ws-mod','sokolovds.gun-pack');
+    root.appendChild(el);
   }
   if(el.textContent!==css)el.textContent=css;
 }
@@ -416,7 +421,7 @@ if(!window.__wsgunsDragBound){
            document.querySelector('[data-ws-page] #wsguns-modal')||
            document.getElementById('wsguns-modal');
   }
-  window.addEventListener('mousedown',function(e){
+  function onDown(e){
     if(e.button!==0)return;
     var srEl=findModal();
     var nbEl=srEl?srEl.querySelector('#wsg-navbar'):null;
@@ -434,8 +439,8 @@ if(!window.__wsgunsDragBound){
     srEl.style.marginTop='0px';
     _drag={dx:e.clientX-r.left,dy:e.clientY-r.top,w:r.width||820,h:r.height||620};
     if(e.preventDefault)e.preventDefault();
-  });
-  window.addEventListener('mousemove',function(e){
+  }
+  function onMove(e){
     if(!_drag)return;
     var srEl=findModal();
     if(!srEl){_drag=null;return;}
@@ -446,8 +451,22 @@ if(!window.__wsgunsDragBound){
     srEl.style.left=x+'px';
     srEl.style.top=y+'px';
     window.__wsgunsPos={x:x,y:y};
-  });
-  window.addEventListener('mouseup',function(){_drag=null;});
+  }
+  function onUp(){_drag=null;}
+  window.addEventListener('mousedown',onDown);
+  window.addEventListener('mousemove',onMove);
+  window.addEventListener('mouseup',onUp);
+  window.__wsgunsCleanup=function(){
+    _drag=null;
+    window.removeEventListener('mousedown',onDown);
+    window.removeEventListener('mousemove',onMove);
+    window.removeEventListener('mouseup',onUp);
+    var stEl=document.getElementById('wsg-atlas-css');
+    if(stEl&&stEl.parentNode)stEl.parentNode.removeChild(stEl);
+    window.__wsgunsDragBound=false;
+    window.__wsguns=null;
+    window.__wsgunsCleanup=null;
+  };
 }
 applyModalPos();
 

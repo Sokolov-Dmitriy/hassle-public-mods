@@ -360,7 +360,7 @@ void AssetLoader::EnsureAssetsLoaded(bool forceRefresh)
 
     if (haveCatalog && !dataDir.empty()) {
         auto tryDiskAtlas = [&](const std::string& rel, bool& haveFlag, std::string& dstB64) {
-            if (haveFlag) return;
+            if (haveFlag || !IsSafeAssetRelPath(rel)) return;
             std::string raw;
             if (ReadFileBytes(dataDir / rel, raw) &&
                 IsValidPngBytes(raw.data(), raw.size(), 4096u, kMaxAtlasBytes)) {
@@ -437,7 +437,7 @@ void AssetLoader::EnsureAssetsLoaded(bool forceRefresh)
 
                     if (resp.ok() &&
                         IsValidPngBytes(resp.body.data(), resp.body.size(), 4096u, kMaxAtlasBytes)) {
-                        if (!dataDir.empty()) WriteFileBytes(dataDir / rel, resp.body);
+                        if (!dataDir.empty() && IsSafeAssetRelPath(rel)) WriteFileBytes(dataDir / rel, resp.body);
                         std::string b64 = Base64Encode(resp.body.data(), resp.body.size());
                         std::lock_guard<std::mutex> lk(*mu_);
                         if (kindChar == 'c') st_->chAtlasB64 = std::move(b64);
