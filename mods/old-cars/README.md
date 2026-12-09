@@ -23,3 +23,7 @@ python mods/old-cars/tools/extract_crmp_assets.py
 ```
 
 Скрипт извлекает `assets/ui_logos.zip`, `assets/badges_p*.zip` и `assets/manifest.json` из локально установленного клиента `RADMIR CRMP` в `mods/old-cars/assets/`.
+
+## TODO
+- **По итогам ревью `1.0.0` (`UI_POLICY`)**: собрать и учесть в `ui_modify` (`config.json`) все штатные окна игры, где отображаются названия и логотипы авто (помимо текущих `CarsShop`, `MainMenu`, `InventoryNew`, `Stall`, `TradeItems` — например диалоги `/cars`, гараж, тюнинг, рынок и т.п.).
+- **По итогам ревью `1.0.0` (`UI_POLICY`)**: сузить область работы `ui/old_cars_rt.js` до заявленных в `ui_modify` окон (убрать глобальный обход всего `document.body` и глобальное переопределение прототипов `Element.prototype.setAttribute`, `HTMLImageElement.prototype.src`, `Node.prototype.*`, `CharacterData.prototype.data` для незаявленных окон).
