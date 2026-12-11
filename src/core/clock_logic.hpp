@@ -9,6 +9,7 @@
 #include <cmath>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "ws_embedded_assets.hpp"
 
@@ -47,13 +48,15 @@ inline constexpr ClockStyle kDefaultStyle = ClockStyle::Hassle;
 inline constexpr ClockPos kDefaultPos = ClockPos::BottomCenter;
 
 inline constexpr const char* kPageId = "clock_hud";
-inline constexpr const char* kSettingsPageId = "clock_settings";
 inline constexpr const char* kPrefEnabled = "clock";
 inline constexpr const char* kPrefSize = "clock_size";
 inline constexpr const char* kPrefStyle = "clock_style";
 inline constexpr const char* kPrefPos = "clock_pos";
 inline constexpr const char* kPrefHideWithHud = "clock_hide_with_hud";
-inline constexpr const char* kCtrlOpenSettings = "clock_open_settings";
+
+// Пункты выпадающих списков во вкладке мода: индекс = static_cast<int>(enum).
+inline std::vector<std::string> StyleOptions() { return {"Hassle", "Workshop", "Reseller Helper"}; }
+inline std::vector<std::string> PosOptions() { return {"Внизу по центру", "Под картой"}; }
 
 struct ClockSettings {
     bool enabled = kDefaultEnabled;
@@ -133,6 +136,19 @@ inline ClockPos PosFromInt(int v)
     }
 }
 
+namespace detail {
+
+inline std::string CallArgs(bool on, int size, ClockStyle style, ClockPos pos, bool hideWithHud)
+{
+    return "(" + std::string(on ? "1" : "0") + ","
+         + std::to_string(SanitizeSize(size)) + ","
+         + std::to_string(static_cast<int>(style)) + ","
+         + std::to_string(static_cast<int>(pos)) + ","
+         + std::string(hideWithHud ? "1" : "0") + ")";
+}
+
+} // namespace detail
+
 inline std::string ClockPageHtml()
 {
     std::string out = "<style id=\"sokolovds-clock-style\" data-ws-mod=\"sokolovds.clock\">";
@@ -148,11 +164,7 @@ inline std::string ClockInitScript(bool on, int size,
                                    bool hideWithHud = kDefaultHideWithHud)
 {
     std::string js(detail::TrimTrailingWs(ws_assets::ui_clock_hud_js));
-    js += "(" + std::string(on ? "1" : "0") + ","
-       + std::to_string(SanitizeSize(size)) + ","
-       + std::to_string(static_cast<int>(style)) + ","
-       + std::to_string(static_cast<int>(pos)) + ","
-       + std::string(hideWithHud ? "1" : "0") + ");";
+    js += detail::CallArgs(on, size, style, pos, hideWithHud) + ";";
     return js;
 }
 
@@ -161,38 +173,13 @@ inline std::string ClockSetScript(bool on, int size,
                                   ClockPos pos = kDefaultPos,
                                   bool hideWithHud = kDefaultHideWithHud)
 {
-    return std::string("try{if(window.sokolovdsClockSet)window.sokolovdsClockSet(")
-         + (on ? "1" : "0") + ","
-         + std::to_string(SanitizeSize(size)) + ","
-         + std::to_string(static_cast<int>(style)) + ","
-         + std::to_string(static_cast<int>(pos)) + ","
-         + (hideWithHud ? "1" : "0") + ")}catch(e){}";
+    return "try{if(window.sokolovdsClockSet)window.sokolovdsClockSet"
+         + detail::CallArgs(on, size, style, pos, hideWithHud) + "}catch(e){}";
 }
 
 inline std::string ClockResetLiftScript()
 {
     return "try{if(window.__sokolovdsClockResetLift)window.__sokolovdsClockResetLift();}catch(e){}";
-}
-
-inline std::string SettingsPageHtml()
-{
-    std::string out = "<style id=\"wsclk-set-css\" data-ws-mod=\"sokolovds.clock\">\n";
-    out.append(detail::TrimTrailingWs(ws_assets::ui_clock_settings_css));
-    out += "\n</style>\n";
-    out.append(detail::TrimTrailingWs(ws_assets::ui_clock_settings_html));
-    return out;
-}
-
-inline std::string SettingsStateScript(bool on, int size, ClockStyle style, ClockPos pos,
-                                        bool hideWithHud = kDefaultHideWithHud)
-{
-    std::string js(detail::TrimTrailingWs(ws_assets::ui_clock_settings_js));
-    js += "(" + std::string(on ? "1" : "0") + ","
-       + std::to_string(SanitizeSize(size)) + ","
-       + std::to_string(static_cast<int>(style)) + ","
-       + std::to_string(static_cast<int>(pos)) + ","
-       + std::string(hideWithHud ? "1" : "0") + ");";
-    return js;
 }
 
 } // namespace wsclock
