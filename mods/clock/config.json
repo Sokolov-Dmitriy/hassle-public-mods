@@ -1,7 +1,7 @@
 {
   "id": "sokolovds.clock",
   "name": "Часы на экране",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "sdk_abi": 1,
   "author": "sokolovds",
   "category": "ui",
