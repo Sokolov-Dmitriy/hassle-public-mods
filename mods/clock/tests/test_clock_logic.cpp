@@ -153,6 +153,9 @@ TEST_CASE("Часы sokolovds.clock: позиционирование под м�
     CHECK(js.find("savedMargin") != std::string::npos);
     CHECK(js.find("resetLift()") != std::string::npos);
     CHECK(js.find("d.style.bottom='16px'") != std::string::npos);
+    CHECK(js.find("data-ws-mod-lift") != std::string::npos);
+    CHECK(js.find("removeAttribute(LIFT_ATTR)") != std::string::npos);
+    CHECK(js.find("liftedEl.style.marginBottom===appliedLift+'px'") != std::string::npos);
 
     const std::string setHtml = wsclock::SettingsPageHtml();
     CHECK(setHtml.find("id=\"wsclk-set-css\" data-ws-mod=\"sokolovds.clock\"") != std::string::npos);
@@ -192,6 +195,12 @@ TEST_CASE("Часы sokolovds.clock: формат ЧЧ:ММ:СС.ммс и об�
     CHECK(js.find("p(t.getSeconds(),2)") != std::string::npos);
     CHECK(js.find("p(t.getMilliseconds(),3)") != std::string::npos);
     CHECK(js.find("setInterval(tick,25)") != std::string::npos);
+    CHECK(js.find("SLOW_TICKS") != std::string::npos);
+    CHECK(js.find("posTick") == std::string::npos);
+    CHECK(js.find(",ch=d.offsetHeight") == std::string::npos);
+    CHECK(js.find("}))(") == std::string::npos);
+    CHECK(js.size() >= 15);
+    CHECK(js.substr(js.size() - 15) == "})(1,15,0,0,1);");
 }
 
 TEST_CASE("Часы sokolovds.clock: очистка таймера при удалении DOM и повторной инициализации")
@@ -264,6 +273,9 @@ TEST_CASE("Часы sokolovds.clock: окно настроек стиля и р�
     CHECK(js.find("#wsclk-st-") != std::string::npos);
     CHECK(js.find("#wsclk-pos-") != std::string::npos);
     CHECK(js.substr(js.size() - 14) == ")(0,22,2,1,0);");
+    CHECK(js.find("}))(") == std::string::npos);
+    CHECK(js.size() >= 15);
+    CHECK(js.substr(js.size() - 15) == "})(0,22,2,1,0);");
 }
 
 TEST_CASE("Часы sokolovds.clock: границы размера 12..30, дефолт 15 и скрипты настроек")

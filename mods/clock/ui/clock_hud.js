@@ -20,9 +20,18 @@ var hmsEl=root.querySelector('#sokolovds-clock-hms');
 var msEl=root.querySelector('#sokolovds-clock-ms');
 if(!frame||!body||!ico||!hmsEl||!msEl)return;
 var SET={on:!!v,sz:szc(s),st:stc(st),pos:poc(po),hh:(hh===undefined?true:!!hh)};
-var lastFW=0,lastFH=0,lastMap=null,posTick=0,needPlace=true,liftedEl=null,appliedLift=0,savedMargin='';
+var lastFW=0,lastFH=0,lastMap=null,slowTick=0,needSlow=true,shown=false,lastHms='',liftedEl=null,appliedLift=0,savedMargin='';
+var LIFT_ATTR='data-ws-mod-lift';
+var SLOW_TICKS=10; // 10*25 ms = 250 ms: HUD visibility, minimap geometry, placement
 function resetLift(){
- if(liftedEl){try{liftedEl.style.marginBottom=savedMargin;}catch(e){}liftedEl=null;appliedLift=0;savedMargin='';}
+ if(liftedEl){
+  try{
+   // restore only our own value: if someone else changed marginBottom after us, leave it alone
+   if(liftedEl.style.marginBottom===appliedLift+'px')liftedEl.style.marginBottom=savedMargin;
+   if(liftedEl.getAttribute&&liftedEl.getAttribute(LIFT_ATTR)==='sokolovds.clock')liftedEl.removeAttribute(LIFT_ATTR);
+  }catch(e){}
+  liftedEl=null;appliedLift=0;savedMargin='';
+ }
 }
 window.__sokolovdsClockResetLift=resetLift;
 function syncFrame(){
@@ -83,7 +92,8 @@ function place(forceMeasure){
  }
  if(forceMeasure||!lastMap)measureMap();
  var cx=lastMap.cx;
- var cw=d.offsetWidth||120,ch=d.offsetHeight||28;
+ var cw=d.offsetWidth||120;
+ var ch=d.offsetHeight||28;
  var vw=window.innerWidth||1920,vh=window.innerHeight||1080;
  var half=Math.round(cw*0.5);
  var minCx=half+8;
@@ -103,13 +113,20 @@ function place(forceMeasure){
   var natVisBot=lastMap.natBot+lastMap.h*0.09;
   var needLift=Math.ceil(natVisBot-(clockTop-10));
   if(needLift<0)needLift=0;
-  if(liftedEl&&liftedEl!==lastMap.wrap)resetLift();
-  if(needLift>0){
+  var wrap=lastMap.wrap;
+  if(liftedEl&&liftedEl!==wrap)resetLift();
+  if(liftedEl===wrap&&wrap.style.marginBottom!==appliedLift+'px'){
+   // marginBottom was changed by the game or another mod: hand it over, never restore over it
+   try{if(wrap.getAttribute(LIFT_ATTR)==='sokolovds.clock')wrap.removeAttribute(LIFT_ATTR);}catch(e){}
+   liftedEl=null;appliedLift=0;savedMargin='';
+  }
+  // lift only if marginBottom is ours or free (no foreign inline value)
+  if(needLift>0&&(liftedEl===wrap||!wrap.style.marginBottom)){
    var mb=needLift+'px';
-   if(liftedEl!==lastMap.wrap){savedMargin=lastMap.wrap.style.marginBottom||'';}
-   if(lastMap.wrap.style.marginBottom!==mb)lastMap.wrap.style.marginBottom=mb;
-   liftedEl=lastMap.wrap;appliedLift=needLift;
-  }else{
+   if(liftedEl!==wrap){savedMargin=wrap.style.marginBottom||'';try{wrap.setAttribute(LIFT_ATTR,'sokolovds.clock');}catch(e){}}
+   if(wrap.style.marginBottom!==mb)wrap.style.marginBottom=mb;
+   liftedEl=wrap;appliedLift=needLift;
+  }else if(liftedEl===wrap){
    resetLift();
   }
  }else{
@@ -182,7 +199,7 @@ function apply(){
   msEl.style.minWidth='0';
   msEl.style.textShadow='none';
  }
- needPlace=true;
+ needSlow=true;lastHms='';
  if(d.style.display!=='none'){
   if(SET.st===1)syncFrame();
   place(true);
@@ -197,6 +214,7 @@ function elVis(node){
  }
  return true;
 }
+// visibility comes from Vue state (h.radar.show) first; DOM is only read, at most every 250 ms
 function hudOn(){
  try{
   var h=interface('Hud'),el=h&&h.$el;
@@ -215,22 +233,30 @@ function stop(){
  if(iv){clearInterval(iv);if(window.__sokolovdsClockIv===iv)window.__sokolovdsClockIv=0;iv=0;}
 }
 function tick(){
- if(!d||d.isConnected===false||(document.body&&!document.body.contains(d))){stop();return;}
- var show=SET.on&&(!SET.hh||hudOn());
- d.style.display=show?'flex':'none';
- if(!show){resetLift();return;}
+ if(!d||d.isConnected===false){stop();return;}
+ // heavy checks (getComputedStyle walk, DOM contains, minimap geometry) only every SLOW_TICKS
+ var doSlow=needSlow||(++slowTick>=SLOW_TICKS);
+ if(doSlow){
+  needSlow=false;slowTick=0;
+  if(document.body&&!document.body.contains(d)){stop();return;}
+  var show=SET.on&&(!SET.hh||hudOn());
+  d.style.display=show?'flex':'none';
+  if(show&&!shown){lastHms='';lastFW=0;lastFH=0;}
+  shown=show;
+  if(!show){resetLift();return;}
+ }
+ if(!shown)return;
  var t=new Date();
  var hms=p(t.getHours(),2)+':'+p(t.getMinutes(),2)+':'+p(t.getSeconds(),2);
  var ms='.'+p(t.getMilliseconds(),3);
- if(hmsEl.textContent!==hms)hmsEl.textContent=hms;
  if(msEl.textContent!==ms)msEl.textContent=ms;
- if(SET.st===1)syncFrame();
- if(SET.pos===1){
-  var doMeasure=needPlace||(++posTick>=10);
-  if(doMeasure){needPlace=false;posTick=0;}
-  place(doMeasure);
+ if(hms!==lastHms){
+  lastHms=hms;
+  if(hmsEl.textContent!==hms)hmsEl.textContent=hms;
+  if(SET.st===1)syncFrame();
  }
+ if(doSlow&&SET.pos===1)place(true);
 }
 window.sokolovdsClockSet=function(on,sz,st,po,hh){SET.on=!!on;SET.sz=szc(sz);SET.st=stc(st);SET.pos=poc(po);SET.hh=(hh===undefined?SET.hh:!!hh);apply();tick();};
 apply();tick();iv=setInterval(tick,25);window.__sokolovdsClockIv=iv;
-}))
+})
