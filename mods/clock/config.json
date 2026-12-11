@@ -7,9 +7,9 @@
   "category": "ui",
   "categories": ["ui", "utilities"],
   "subtag": "HUD",
-  "description": "Часы с миллисекундами на экране: 3 стиля (Workshop, Reseller Helper, Hassle) и выбор расположения (внизу по центру или под картой со сдвигом миникарты вверх). Автоматически скрываются вместе с HUD и миникартой (опционально), настраиваются на вкладке «МОДЫ».",
+  "description": "Часы с миллисекундами на экране: 3 стиля (Workshop, Reseller Helper, Hassle) и выбор расположения (внизу по центру или под картой со сдвигом миникарты вверх). Автоматически скрываются вместе с HUD и миникартой (опционально), все настройки — во вкладке мода в Workshop.",
   "requires": [],
-  "requires_api": ["hud.ui", "hud.chat"],
+  "requires_api": ["hud.ui"],
   "ui_slots": [],
   "ui_modify": ["Hud"],
   "client_events": [],
@@ -35,10 +35,7 @@
     "embed": [
       "ui/clock_hud.css",
       "ui/clock_hud.html",
-      "ui/clock_hud.js",
-      "ui/clock_settings.css",
-      "ui/clock_settings.html",
-      "ui/clock_settings.js"
+      "ui/clock_hud.js"
     ]
   }
 }

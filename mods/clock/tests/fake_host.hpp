@@ -32,6 +32,7 @@ struct FakeHost {
         std::string id;
         std::string label;
         double value = 0.0;
+        std::string options;
     };
     std::map<std::string, SettingEntry> settings;
 
@@ -67,6 +68,7 @@ struct FakeHost {
         raw.settings_add_button = &OnSettingsAddButton;
         raw.settings_add_toggle = &OnSettingsAddToggle;
         raw.settings_add_slider = &OnSettingsAddSlider;
+        raw.settings_add_ex = &OnSettingsAddEx;
         raw.settings_set = &OnSettingsSet;
         raw.settings_on_event = &OnSettingsOnEvent;
         raw.ui_page_register = &OnUiPageRegister;
@@ -167,7 +169,7 @@ private:
     {
         auto* s = Self(h);
         if (!s || !cid) return WS_ERR_ARGUMENT;
-        s->settings[cid] = SettingEntry{cid, label ? label : "", 0.0};
+        s->settings[cid] = SettingEntry{cid, label ? label : "", 0.0, {}};
         return WS_OK;
     }
 
@@ -175,7 +177,7 @@ private:
     {
         auto* s = Self(h);
         if (!s || !cid) return WS_ERR_ARGUMENT;
-        s->settings[cid] = SettingEntry{cid, label ? label : "", init ? 1.0 : 0.0};
+        s->settings[cid] = SettingEntry{cid, label ? label : "", init ? 1.0 : 0.0, {}};
         return WS_OK;
     }
 
@@ -184,7 +186,20 @@ private:
     {
         auto* s = Self(h);
         if (!s || !cid) return WS_ERR_ARGUMENT;
-        s->settings[cid] = SettingEntry{cid, label ? label : "", static_cast<double>(init)};
+        s->settings[cid] = SettingEntry{cid, label ? label : "", static_cast<double>(init), {}};
+        return WS_OK;
+    }
+
+    static uint32_t OnSettingsAddEx(const WsHostV1* h, const WsSettingSpec* spec)
+    {
+        auto* s = Self(h);
+        if (!s || !spec || !spec->control_id) return WS_ERR_ARGUMENT;
+        s->settings[spec->control_id] = SettingEntry{
+            spec->control_id,
+            spec->label ? spec->label : "",
+            spec->initial_num,
+            spec->options ? spec->options : ""
+        };
         return WS_OK;
     }
 

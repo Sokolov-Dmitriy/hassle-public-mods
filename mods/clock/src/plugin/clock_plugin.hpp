@@ -15,23 +15,17 @@ public:
     void Shutdown();
 
 private:
-    ClockSettings Snapshot() const;
-
+    bool RegisteredSettings(ClockSettings& out) const;
     void MountAndInitClock() const;
     void ApplyClockHud() const;
-    void ApplySettingsModal() const;
-    void ShowSettingsModal();
-    void HideSettingsModal();
 
-    void SetEnabled(bool enabled, bool syncSettings);
-    void SetSize(double rawSize, bool syncSettings);
+    void SetEnabled(bool enabled);
+    void SetSize(double rawSize);
     void SetStyle(ClockStyle style);
     void SetPos(ClockPos pos);
-    void SetHideWithHud(bool hideWithHud, bool syncSettings);
+    void SetHideWithHud(bool hideWithHud);
 
     void OnSettingsEvent(std::string_view controlId, double value);
-    void OnPageEvent(std::string_view pageId, std::string_view event, std::string_view payload);
-    void OnCmdSettings();
     void OnLifecycleEvent(uint32_t event, std::string_view payload);
 
     ws::Host host_;
@@ -39,8 +33,6 @@ private:
     mutable std::mutex mu_;
     ClockSettings settings_;
     bool pageRegistered_ = false;
-    bool settingsPageRegistered_ = false;
-    bool settingsOpen_ = false;
 };
 
 } // namespace wsclock
