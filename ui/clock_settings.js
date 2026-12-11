@@ -16,4 +16,4 @@ for(var j=0;j<pos.length;j++){
  var pel=root.querySelector('#wsclk-pos-'+pos[j]);
  if(pel)pel.className='wsclk-pos'+(j===0?' wsclk-pos-l':'')+(po===j?' wsclk-pos--on':'');
 }
-}))
+})
