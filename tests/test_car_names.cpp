@@ -66,16 +66,31 @@ TEST_CASE("CarNames script builders stay well under ui_page_eval 65KB limit")
     CHECK(CarNames::DestroyScript().find("destroy()") != std::string::npos);
 }
 
-TEST_CASE("old_cars_rt.js avoids DOM observers and installs zero-flicker hooks")
+TEST_CASE("old_cars_rt.js avoids DOM observers and global prototype patches, scopes to ui_modify")
 {
     const std::string_view rt = ws_assets::ui_old_cars_rt_js;
     const std::string mo = std::string("Mutation") + "Observer";
     const std::string wkMo = std::string("WebKit") + mo;
     CHECK(!rt.empty());
+    CHECK(rt.size() <= 55000u);
     CHECK(rt.find(mo) == std::string_view::npos);
     CHECK(rt.find(wkMo) == std::string_view::npos);
-    CHECK(rt.find("installHooks") != std::string_view::npos);
-    CHECK(rt.find("Promise") != std::string_view::npos);
-    CHECK(rt.find("appendChild") != std::string_view::npos);
-    CHECK(rt.find("setAttribute") != std::string_view::npos);
+    CHECK(rt.find("Element.prototype") == std::string_view::npos);
+    CHECK(rt.find("Node.prototype") == std::string_view::npos);
+    CHECK(rt.find("HTMLImageElement.prototype") == std::string_view::npos);
+    CHECK(rt.find("CharacterData.prototype") == std::string_view::npos);
+    CHECK(rt.find("document.body") == std::string_view::npos);
+
+    CHECK(rt.find("window.__wsHook") != std::string_view::npos);
+    CHECK(rt.find("window.__wsUnhookMod") != std::string_view::npos);
+    CHECK(rt.find("window.getInterface") != std::string_view::npos);
+    CHECK(rt.find("ALLOWED_WINDOWS") != std::string_view::npos);
+    CHECK(rt.find("data-ws-mod") != std::string_view::npos);
+    CHECK(rt.find("openInterface") != std::string_view::npos);
+    CHECK(rt.find("addDialogInQueue") != std::string_view::npos);
+
+    for (const char* w : {"'CarsShop'", "'Window'", "'MainMenu'", "'InventoryNew'",
+                          "'Stall'", "'TradeItems'", "'CarKey'", "'Diagnostics'", "'Tablet'"}) {
+        CHECK(rt.find(w) != std::string_view::npos);
+    }
 }

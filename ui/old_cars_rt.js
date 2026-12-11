@@ -4,6 +4,47 @@
     try { PREV.destroy(); } catch (e) {}
   }
 
+  var MOD_ID = 'sokolovds.old-cars';
+  var ALLOWED_WINDOWS = [
+    'CarsShop',
+    'Window',
+    'MainMenu',
+    'InventoryNew',
+    'Stall',
+    'StallCard',
+    'StallManage',
+    'TradeItems',
+    'Trade',
+    'Offer',
+    'CarKey',
+    'Diagnostics',
+    'Case',
+    'CaseResult',
+    'Auction',
+    'Containers',
+    'ContainersBet',
+    'Docs',
+    'DragRacing',
+    'DragRacingLobby',
+    'Drift',
+    'TransportOrder',
+    'TruckersCarPark',
+    'TruckRepair',
+    'TaxiStyling',
+    'TuningMenu',
+    'TuningStyling',
+    'TuningStage',
+    'BuyCarNumber',
+    'Tablet'
+  ];
+  var ALLOWED_SET = {};
+  var REGULAR_WINDOWS = [];
+  for (var wi = 0; wi < ALLOWED_WINDOWS.length; wi++) {
+    var wn = ALLOWED_WINDOWS[wi];
+    ALLOWED_SET[wn] = 1;
+    if (wn !== 'Window') REGULAR_WINDOWS.push(wn);
+  }
+
   var C = {
     v: 1,
     namesOn: 0,
@@ -29,9 +70,12 @@
     timer: 0,
     logoScanQueued: 0,
     patching: 0,
-    dirtyNodes: [],
-    dirtyFull: 0,
-    flushQueued: 0
+    unhooks: [],
+    appHooked: 0,
+    openHooked: 0,
+    boundRoots: [],
+    scanRafQueued: 0,
+    pendingTimers: []
   };
   window.__wsOldCars = C;
 
@@ -200,36 +244,55 @@
     return typeof c === 'string' && c !== '' && C.X.test(c);
   }
 
-  function out(n) {
-    for (var e = n.parentNode; e && e.nodeType === 1; e = e.parentNode) {
-      if (bad(e)) return true;
+  function resolveVmRoot(vm) {
+    if (!vm || !vm.$el) return null;
+    var el = vm.$el;
+    if (el.nodeType === 1) {
+      if (el === document.documentElement || el.tagName === 'BODY' || el.id === 'app') return null;
+      return el;
     }
-    return false;
-  }
-
-  function inAllowedBody(n) {
-    if (!n || !document.body) return false;
-    var e = n.nodeType === 1 ? n : n.parentNode;
-    while (e) {
-      if (e === document.body) return true;
-      if (e.nodeType !== 1 || bad(e)) return false;
-      e = e.parentNode;
+    var p = el.parentNode;
+    if (
+      p &&
+      p.nodeType === 1 &&
+      p.id !== 'app' &&
+      p.tagName !== 'BODY' &&
+      typeof p.className === 'string' &&
+      /(^|\s)interface(\s|$)/.test(p.className)
+    ) {
+      return p;
     }
-    return false;
+    return null;
   }
 
-  function setElAttr(el, name, val) {
-    var fn = window.__wsOldCarsOrigSetAttr;
-    if (fn) fn.call(el, name, val);
-    else el.setAttribute(name, val);
+  function addUniqueRoot(roots, root) {
+    if (!root || root.nodeType !== 1 || bad(root)) return;
+    for (var i = 0; i < roots.length; i++) {
+      if (roots[i] === root) return;
+      if (roots[i].contains && roots[i].contains(root)) return;
+    }
+    roots.push(root);
   }
 
-  function resolveLogoSrc(el, url) {
-    if (!C.ready || C.patching || !C.logosOn || !el || !url || typeof url !== 'string') return '';
-    if (url.indexOf('data:') === 0) return '';
-    if (bad(el) || out(el)) return '';
-    var key = extractSvgKey(url);
-    return key ? C.logos[key] : '';
+  function getAllowedRoots() {
+    var roots = [];
+    if (typeof window.getInterface !== 'function') return roots;
+    for (var i = 0; i < REGULAR_WINDOWS.length; i++) {
+      var vm = null;
+      try { vm = window.getInterface(REGULAR_WINDOWS[i]); } catch (e) {}
+      addUniqueRoot(roots, resolveVmRoot(vm));
+    }
+    if (ALLOWED_SET.Window && window.App && window.App.dialogsQueue && window.App.dialogsQueue.length) {
+      var q = window.App.dialogsQueue;
+      for (var j = 0; j < q.length; j++) {
+        var pair = q[j];
+        if (!pair || pair[0] === undefined || pair[0] === null) continue;
+        var dvm = null;
+        try { dvm = window.getInterface('Window' + pair[0]); } catch (e) {}
+        addUniqueRoot(roots, resolveVmRoot(dvm));
+      }
+    }
+    return roots;
   }
 
   function fixText(n) {
@@ -285,9 +348,9 @@
       var key = extractSvgKey(curSrc);
       if (key) {
         if (el.getAttribute('data-oc-orig-src') === null) {
-          setElAttr(el, 'data-oc-orig-src', curSrc);
+          el.setAttribute('data-oc-orig-src', curSrc);
         }
-        setElAttr(el, 'src', C.logos[key]);
+        el.setAttribute('src', C.logos[key]);
         trackLogoEl(el);
         return;
       }
@@ -295,7 +358,7 @@
       if (origSrc && curSrc.indexOf('data:image/svg+xml;base64,') !== 0) {
         var key2 = extractSvgKey(origSrc);
         if (key2 && curSrc === origSrc) {
-          setElAttr(el, 'src', C.logos[key2]);
+          el.setAttribute('src', C.logos[key2]);
           trackLogoEl(el);
         } else {
           var key3 = extractSvgKey(curSrc);
@@ -311,7 +374,7 @@
         var bkey = extractSvgKey(m[1]);
         if (bkey) {
           if (el.getAttribute('data-oc-orig-bg') === null) {
-            setElAttr(el, 'data-oc-orig-bg', bg);
+            el.setAttribute('data-oc-orig-bg', bg);
           }
           el.style.backgroundImage = 'url("' + C.logos[bkey] + '")';
           trackLogoEl(el);
@@ -381,7 +444,7 @@
         if (!el) continue;
         var origSrc = el.getAttribute && el.getAttribute('data-oc-orig-src');
         if (origSrc !== null && origSrc !== undefined) {
-          setElAttr(el, 'src', origSrc);
+          el.setAttribute('src', origSrc);
           el.removeAttribute('data-oc-orig-src');
         }
         var origBg = el.getAttribute && el.getAttribute('data-oc-orig-bg');
@@ -397,20 +460,30 @@
   };
 
   C.scan = function() {
-    if (!C.ready || (!C.namesOn && !C.logosOn) || !document.body) return;
+    if (!C.ready || (!C.namesOn && !C.logosOn)) return;
+    var roots = getAllowedRoots();
+    syncRootListeners(roots);
+    if (!roots.length) return;
     C.patching++;
     try {
-      walk(document.body, C.namesOn, C.logosOn);
+      for (var i = 0; i < roots.length; i++) {
+        walk(roots[i], C.namesOn, C.logosOn);
+      }
     } finally {
       C.patching--;
     }
   };
 
   C.scanLogos = function() {
-    if (!C.ready || !C.logosOn || !document.body) return;
+    if (!C.ready || !C.logosOn) return;
+    var roots = getAllowedRoots();
+    syncRootListeners(roots);
+    if (!roots.length) return;
     C.patching++;
     try {
-      walk(document.body, false, true);
+      for (var i = 0; i < roots.length; i++) {
+        walk(roots[i], false, true);
+      }
     } finally {
       C.patching--;
     }
@@ -431,6 +504,7 @@
       C.logosOn = cfg.logosOn ? 1 : 0;
       if (!C.namesOn) C.restoreNames();
       if (!C.logosOn) C.restoreLogos();
+      ensureHooks();
       C.scan();
     } finally {
       C.patching--;
@@ -448,6 +522,28 @@
       try { C.scan(); } catch (e) {}
     }
   };
+
+  function scheduleDelayedScan(delayMs, logosOnly) {
+    var tid = 0;
+    tid = setTimeout(function() {
+      for (var i = C.pendingTimers.length - 1; i >= 0; i--) {
+        if (C.pendingTimers[i] === tid) {
+          C.pendingTimers.splice(i, 1);
+          break;
+        }
+      }
+      if (window.__wsOldCars !== C || !C.ready) return;
+      try {
+        if (logosOnly) {
+          C.logoScanQueued = 0;
+          C.scanLogos();
+        } else {
+          C.scan();
+        }
+      } catch (e) {}
+    }, delayMs);
+    C.pendingTimers.push(tid);
+  }
 
   C.logoChunk = function(name, idx, total, b64) {
     if (!name || typeof total !== 'number' || total <= 0) return;
@@ -473,72 +569,113 @@
     }
     if (C.logosOn && !C.logoScanQueued) {
       C.logoScanQueued = 1;
-      setTimeout(function() {
-        C.logoScanQueued = 0;
-        try { C.scanLogos(); } catch (e) {}
-      }, 60);
+      scheduleDelayedScan(60, true);
     }
   };
 
-  function flush() {
-    C.flushQueued = 0;
-    if (window.__wsOldCars !== C || !C.ready || (!C.namesOn && !C.logosOn)) {
-      C.dirtyNodes = [];
-      C.dirtyFull = 0;
-      return;
+  function onRootInteraction() {
+    if (window.__wsOldCars !== C || !C.ready || (!C.namesOn && !C.logosOn)) return;
+    C.scheduleScan(true);
+  }
+
+  function containsEl(arr, item) {
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] === item) return true;
     }
-    var full = C.dirtyFull;
-    var nodes = C.dirtyNodes;
-    C.dirtyFull = 0;
-    C.dirtyNodes = [];
-    C.patching++;
-    try {
-      if (full) {
-        if (document.body) walk(document.body, C.namesOn, C.logosOn);
-      } else {
-        for (var i = 0; i < nodes.length; i++) {
-          var n = nodes[i];
-          if (!n) continue;
-          if (n.nodeType === 3) {
-            if (C.namesOn && inAllowedBody(n)) fixText(n);
-          } else if (n.nodeType === 1) {
-            if (inAllowedBody(n)) walk(n, C.namesOn, C.logosOn);
+    return false;
+  }
+
+  function syncRootListeners(roots) {
+    var kept = [];
+    for (var i = 0; i < C.boundRoots.length; i++) {
+      var oldEl = C.boundRoots[i];
+      if (!oldEl || !oldEl.parentNode || !containsEl(roots, oldEl)) {
+        try {
+          if (oldEl && oldEl.removeEventListener) {
+            oldEl.removeEventListener('click', onRootInteraction, false);
+            oldEl.removeEventListener('keyup', onRootInteraction, false);
           }
-        }
+        } catch (e) {}
+      } else {
+        kept.push(oldEl);
       }
-    } catch (e) {}
-    C.patching--;
-  }
-
-  function scheduleFlush() {
-    if (C.flushQueued) return;
-    C.flushQueued = 1;
-    if (typeof Promise === 'function') {
-      Promise.resolve().then(flush);
-    } else if (typeof requestAnimationFrame === 'function') {
-      requestAnimationFrame(flush);
-    } else {
-      setTimeout(flush, 0);
     }
-  }
-
-  function queueNode(n) {
-    if (!n || C.dirtyFull) return;
-    if (C.dirtyNodes.length >= 256) {
-      C.dirtyFull = 1;
-      C.dirtyNodes = [];
-    } else {
-      C.dirtyNodes.push(n);
+    for (var j = 0; j < roots.length; j++) {
+      var el = roots[j];
+      if (!el || containsEl(kept, el)) continue;
+      try {
+        if (el.addEventListener) {
+          el.addEventListener('click', onRootInteraction, false);
+          el.addEventListener('keyup', onRootInteraction, false);
+          kept.push(el);
+        }
+      } catch (e) {}
     }
-    scheduleFlush();
+    C.boundRoots = kept;
   }
 
-  C._hookActive = function() {
-    return C.ready && !C.patching;
+  C.scheduleScan = function(withFollowup) {
+    if (!C.ready || (!C.namesOn && !C.logosOn)) return;
+    if (!C.scanRafQueued) {
+      C.scanRafQueued = 1;
+      var run = function() {
+        C.scanRafQueued = 0;
+        if (window.__wsOldCars !== C || !C.ready) return;
+        try { C.scan(); } catch (e) {}
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(run);
+      } else if (typeof Promise === 'function') {
+        Promise.resolve().then(run);
+      } else {
+        var rafFallback = setTimeout(function() {
+          for (var i = C.pendingTimers.length - 1; i >= 0; i--) {
+            if (C.pendingTimers[i] === rafFallback) {
+              C.pendingTimers.splice(i, 1);
+              break;
+            }
+          }
+          run();
+        }, 0);
+        C.pendingTimers.push(rafFallback);
+      }
+    }
+    if (withFollowup) {
+      scheduleDelayedScan(80, false);
+      scheduleDelayedScan(250, false);
+    }
   };
-  C._resolveLogoSrc = resolveLogoSrc;
-  C._trackLogo = trackLogoEl;
-  C._queue = queueNode;
+
+  function ensureHooks() {
+    if (typeof window.__wsHook !== 'function') return;
+    var openIf = window.openInterface;
+    if (!C.openHooked && typeof openIf === 'function') {
+      var uOpen = window.__wsHook(window, 'openInterface', MOD_ID, function(next, name) {
+        var res = next.apply(this, Array.prototype.slice.call(arguments, 1));
+        if (window.__wsOldCars === C && typeof name === 'string' && ALLOWED_SET[name]) {
+          C.scheduleScan(true);
+        }
+        return res;
+      });
+      if (typeof uOpen === 'function') {
+        C.unhooks.push(uOpen);
+        C.openHooked = 1;
+      }
+    }
+    if (!C.appHooked && window.App && typeof window.App.addDialogInQueue === 'function') {
+      var uApp = window.__wsHook(window.App, 'addDialogInQueue', MOD_ID, function(next) {
+        var res = next.apply(this, Array.prototype.slice.call(arguments, 1));
+        if (window.__wsOldCars === C && ALLOWED_SET.Window) {
+          C.scheduleScan(true);
+        }
+        return res;
+      });
+      if (typeof uApp === 'function') {
+        C.unhooks.push(uApp);
+        C.appHooked = 1;
+      }
+    }
+  }
 
   C.setNames = function(on) {
     on = on ? 1 : 0;
@@ -566,12 +703,34 @@
 
   C.destroy = function() {
     C.ready = 0;
-    C.dirtyNodes = [];
-    C.dirtyFull = 0;
-    C.flushQueued = 0;
+    C.scanRafQueued = 0;
+    C.logoScanQueued = 0;
     if (C.timer) {
       clearInterval(C.timer);
       C.timer = 0;
+    }
+    for (var ti = 0; ti < C.pendingTimers.length; ti++) {
+      try { clearTimeout(C.pendingTimers[ti]); } catch (e) {}
+    }
+    C.pendingTimers = [];
+    for (var bi = 0; bi < C.boundRoots.length; bi++) {
+      var br = C.boundRoots[bi];
+      try {
+        if (br && br.removeEventListener) {
+          br.removeEventListener('click', onRootInteraction, false);
+          br.removeEventListener('keyup', onRootInteraction, false);
+        }
+      } catch (e) {}
+    }
+    C.boundRoots = [];
+    for (var ui = 0; ui < C.unhooks.length; ui++) {
+      try { C.unhooks[ui](); } catch (e) {}
+    }
+    C.unhooks = [];
+    C.openHooked = 0;
+    C.appHooked = 0;
+    if (typeof window.__wsUnhookMod === 'function') {
+      try { window.__wsUnhookMod(MOD_ID); } catch (e) {}
     }
     C.namesOn = 0;
     C.logosOn = 0;
@@ -587,118 +746,11 @@
     }
   };
 
-  function installHooks() {
-    if (window.__wsOldCarsHooksInstalled) return;
-    window.__wsOldCarsHooksInstalled = 1;
-
-    try {
-      if (typeof Element !== 'undefined' && Element.prototype && Element.prototype.setAttribute) {
-        var origSet = Element.prototype.setAttribute;
-        window.__wsOldCarsOrigSetAttr = origSet;
-        Element.prototype.setAttribute = function(name, value) {
-          var oc = window.__wsOldCars;
-          if (oc && oc._hookActive() && typeof name === 'string') {
-            var lname = name.toLowerCase();
-            if (lname === 'src' && this && this.tagName && String(this.tagName).toUpperCase() === 'IMG') {
-              var raw = String(value);
-              var rep = oc._resolveLogoSrc(this, raw);
-              if (rep) {
-                origSet.call(this, 'data-oc-orig-src', raw);
-                oc._trackLogo(this);
-                return origSet.call(this, name, rep);
-              } else if (this.hasAttribute && this.hasAttribute('data-oc-orig-src')) {
-                this.removeAttribute('data-oc-orig-src');
-              }
-            } else if (lname === 'style' && oc.logosOn && typeof value === 'string' && value.toLowerCase().indexOf('.svg') >= 0) {
-              oc._queue(this);
-            }
-          }
-          return origSet.call(this, name, value);
-        };
-      }
-    } catch (e) {}
-
-    try {
-      if (typeof HTMLImageElement !== 'undefined' && HTMLImageElement.prototype && Object.getOwnPropertyDescriptor) {
-        var imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
-        if (imgDesc && imgDesc.configurable && imgDesc.set && imgDesc.get) {
-          Object.defineProperty(HTMLImageElement.prototype, 'src', {
-            configurable: true,
-            enumerable: imgDesc.enumerable,
-            get: function() { return imgDesc.get.call(this); },
-            set: function(value) {
-              var oc = window.__wsOldCars;
-              if (oc && oc._hookActive() && typeof value === 'string') {
-                var rep = oc._resolveLogoSrc(this, value);
-                if (rep) {
-                  var setFn = window.__wsOldCarsOrigSetAttr;
-                  if (setFn) setFn.call(this, 'data-oc-orig-src', value);
-                  else this.setAttribute('data-oc-orig-src', value);
-                  oc._trackLogo(this);
-                  return imgDesc.set.call(this, rep);
-                } else if (this.hasAttribute && this.hasAttribute('data-oc-orig-src')) {
-                  this.removeAttribute('data-oc-orig-src');
-                }
-              }
-              return imgDesc.set.call(this, value);
-            }
-          });
-        }
-      }
-    } catch (e) {}
-
-    function wrapInsert(method) {
-      try {
-        if (typeof Node === 'undefined' || !Node.prototype) return;
-        var orig = Node.prototype[method];
-        if (typeof orig !== 'function') return;
-        Node.prototype[method] = function() {
-          var res = orig.apply(this, arguments);
-          var child = arguments[0];
-          var oc = window.__wsOldCars;
-          if (oc && oc._hookActive() && (oc.namesOn || oc.logosOn) && child) {
-            if (child.nodeType === 11) oc._queue(this);
-            else if (child.nodeType === 1 || child.nodeType === 3) oc._queue(child);
-          }
-          return res;
-        };
-      } catch (e) {}
-    }
-
-    wrapInsert('appendChild');
-    wrapInsert('insertBefore');
-    wrapInsert('replaceChild');
-
-    function wrapTextProp(proto, prop) {
-      try {
-        if (!proto || !Object.getOwnPropertyDescriptor) return;
-        var d = Object.getOwnPropertyDescriptor(proto, prop);
-        if (!d || !d.configurable || !d.set || !d.get) return;
-        Object.defineProperty(proto, prop, {
-          configurable: true,
-          enumerable: d.enumerable,
-          get: function() { return d.get.call(this); },
-          set: function(v) {
-            var r = d.set.call(this, v);
-            var oc = window.__wsOldCars;
-            if (oc && oc._hookActive() && oc.namesOn) {
-              oc._queue(this);
-            }
-            return r;
-          }
-        });
-      } catch (e) {}
-    }
-
-    if (typeof CharacterData !== 'undefined') wrapTextProp(CharacterData.prototype, 'data');
-    if (typeof Node !== 'undefined') {
-      wrapTextProp(Node.prototype, 'nodeValue');
-      wrapTextProp(Node.prototype, 'textContent');
-    }
-  }
-
-  installHooks();
+  ensureHooks();
   C.timer = setInterval(function() {
-    try { C.scan(); } catch (e) {}
-  }, 2000);
+    try {
+      ensureHooks();
+      C.scan();
+    } catch (e) {}
+  }, 200);
 })();
