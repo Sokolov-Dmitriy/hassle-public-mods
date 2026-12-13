@@ -1,0 +1,37 @@
+{
+  "id": "sokolovds.skin-changer",
+  "name": "Skin Changer",
+  "version": "0.1.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "utilities",
+  "categories": ["utilities", "chat"],
+  "subtag": "Скины",
+  "description": "Локальная смена скина персонажа на время сессии без меню и настроек: /skin_change [id] — сменить скин, /skin_change или /skin_return — вернуть исходный.",
+  "player_skin": true,
+  "requires": [],
+  "requires_api": ["hud.chat", "ue5.player_skin"],
+  "ui_slots": [],
+  "ui_modify": [],
+  "client_events": [],
+  "network_allowlist": [],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/plugin/skin_changer_plugin.cpp"
+    ],
+    "include_dirs": ["src"],
+    "defines": [],
+    "deps": [],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_skin_commands.cpp",
+      "tests/test_skin_changer_plugin.cpp"
+    ],
+    "test_sources": [
+      "src/plugin/skin_changer_plugin.cpp"
+    ]
+  }
+}
