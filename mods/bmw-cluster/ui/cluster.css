@@ -1,0 +1,54 @@
+#bmw-csl-root {
+  position: fixed;
+  left: 0;
+  bottom: 18px;
+  width: 100%;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: flex-end;
+  box-sizing: border-box;
+  pointer-events: none;
+  font-family: "Hassle Open Sans", sans-serif;
+  z-index: 2;
+}
+
+#bmw-csl-root.bmw-csl-hidden {
+  display: none;
+}
+
+#bmw-csl-wrap {
+  position: relative;
+  width: 96vh;
+  height: 27.2vh;
+  transform-origin: bottom center;
+}
+
+#bmw-csl-svg,
+#rh-dyn-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#bmw-csl-svg text,
+#rh-dyn-svg text {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92), 0 0 6px rgba(0, 0, 0, 0.72);
+}
+
+#bmw-csl-map-slot {
+  position: absolute;
+  left: 37.75%;
+  top: 19.41%;
+  width: 24.5%;
+  height: 53.53%;
+  pointer-events: none;
+}
+
+#bmw-csl-svg.bmw-csl-svg-hidden,
+#rh-dyn-svg.bmw-csl-svg-hidden {
+  display: none;
+}

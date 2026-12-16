@@ -19,10 +19,12 @@
   - `old-cars` (`sokolovds.old-cars`) — реальные названия авто, 2D-логотипы и 3D-шильдики.
   - `car-utils` (`sokolovds.car-utils`) — авторемень, двери, двигатель и автозаправка на АЗС.
   - `minigames` (`sokolovds.minigames`) — Google Динозаврик на экране очереди подключения.
+  - `bmw-cluster` (`sokolovds.bmw-cluster`) — приборные панели (Standard, BMW M, Mercedes-AMG, VAG) с автопереключением по марке авто и встроенным радаром.
+  - `weapon-wheel` (`sokolovds.weapon-wheel`) — радиальное колесо выбора оружия в стиле GTA 5 и компактный оружейный HUD.
 - `scripts/build-dev.ps1` — сборка, тесты и деплой всех или выбранных дев-плагинов.
 - `scripts/export-release-branch.ps1` — сборка автономного дерева одного мода (без `assets/` и `tools/`) и создание коммита в `release/<id>/<version>`.
 - `scripts/ci_check.py` — локальная и CI-проверка контракта `config.json`, стиля `rh_workshop_sdk.hpp`, PE32+ заголовков DLL (`/MT`, `WorkshopPluginInit`), `clang-tidy`, покрытия `llvm-cov` и сверки SHA-256 SDK с `Sokolov-Dmitriy/hassle-workshop-sdk`.
-- `.github/workflows/ci.yml` — публичный GitHub Actions CI (`lint`, `build-msvc` + автономная сборка staged-веток всех 6 модов, `build-clang` + `llvm-cov` + `clang-tidy`, `publish-badge`).
+- `.github/workflows/ci.yml` — публичный GitHub Actions CI (`lint`, `build-msvc` + автономная сборка staged-веток всех 8 модов, `build-clang` + `llvm-cov` + `clang-tidy`, `publish-badge`).
 
 ## Требования ревью и гигиены модов
 

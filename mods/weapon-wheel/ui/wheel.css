@@ -1,0 +1,261 @@
+#ws-wheel-root {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  font-family: 'Hassle Open Sans', sans-serif;
+  user-select: none;
+  z-index: 9500;
+  transition: opacity 0.15s ease;
+}
+
+#ws-wheel-root.ws-wheel-hidden {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+#ws-wheel-backdrop {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0);
+  pointer-events: none;
+}
+
+#ws-wheel-stage {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 640px;
+  transform-origin: center center;
+}
+
+#ws-wheel-svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 640px;
+  pointer-events: none;
+}
+
+#ws-wheel-items {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 640px;
+  height: 640px;
+  pointer-events: none;
+}
+
+.ws-wheel-icon-wide {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
+}
+
+.ws-wheel-icon-small {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
+}
+
+.ws-wheel-fist {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85));
+}
+
+.ws-wheel-item-ammo {
+  position: absolute;
+  width: 120px;
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: center;
+  z-index: 2;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 16px;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 3px rgba(0, 0, 0, 0.92);
+}
+
+.ws-ammo-main {
+  color: #FFFFFF;
+}
+
+.ws-ammo-clip {
+  color: #C2C8D0;
+  margin-left: 3px;
+}
+
+#ws-wheel-center {
+  position: absolute;
+  left: 200px;
+  top: 200px;
+  width: 240px;
+  height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#ws-wheel-title {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 22px;
+  color: #FFFFFF;
+  max-width: 220px;
+  margin-bottom: 5px;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 4px rgba(0, 0, 0, 0.92);
+}
+
+#ws-wheel-counter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 5px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 18px;
+  color: #F3F4F6;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 3px rgba(0, 0, 0, 0.9);
+}
+
+.ws-chev {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.78;
+}
+
+.ws-chev-l {
+  margin-right: 9px;
+}
+
+.ws-chev-r {
+  margin-left: 9px;
+}
+
+#ws-wheel-category {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 17px;
+  color: #D8DEE6;
+  max-width: 210px;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 3px rgba(0, 0, 0, 0.9);
+}
+
+#ws-ammo-hud {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 240px;
+  height: 44px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: flex-end;
+  font-family: 'Hassle Open Sans', sans-serif;
+  pointer-events: none;
+  user-select: none;
+  z-index: 9400;
+  white-space: nowrap;
+  transition: opacity 0.15s ease;
+}
+
+#ws-ammo-hud.ws-ammo-hud-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+#ws-ammo-hud-clip {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 32px;
+  color: #FFFFFF;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 4px rgba(0, 0, 0, 0.92);
+}
+
+#ws-ammo-hud-clip.ws-ammo-hud-low {
+  color: #FF6B6B;
+}
+
+#ws-ammo-hud-sep {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 20px;
+  padding-bottom: 2px;
+  color: #9CA3AF;
+  margin-left: 6px;
+  margin-right: 5px;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 3px rgba(0, 0, 0, 0.9);
+}
+
+#ws-ammo-hud-total {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 20px;
+  padding-bottom: 2px;
+  color: #D1D5DB;
+  text-shadow:
+    -1px -1px 0 #000000,
+     1px -1px 0 #000000,
+    -1px  1px 0 #000000,
+     1px  1px 0 #000000,
+     0    2px 3px rgba(0, 0, 0, 0.9);
+}

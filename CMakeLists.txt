@@ -28,6 +28,8 @@ ws_add_workshop_plugin("mods/skin-changer" mod_skin_changer)
 ws_add_workshop_plugin("mods/old-cars"     mod_old_cars)
 ws_add_workshop_plugin("mods/car-utils"    mod_car_utils)
 ws_add_workshop_plugin("mods/minigames"    mod_minigames)
+ws_add_workshop_plugin("mods/bmw-cluster"  mod_bmw_cluster)
+ws_add_workshop_plugin("mods/weapon-wheel" mod_weapon_wheel)
 
 add_custom_target(build-all
     DEPENDS
@@ -37,6 +39,8 @@ add_custom_target(build-all
         mod_old_cars
         mod_car_utils
         mod_minigames
+        mod_bmw_cluster
+        mod_weapon_wheel
     COMMENT "Built all Hassle Public Mods plugins")
 
 add_custom_target(deploy-dev
@@ -47,4 +51,6 @@ add_custom_target(deploy-dev
         mod_old_cars_deploy
         mod_car_utils_deploy
         mod_minigames_deploy
+        mod_bmw_cluster_deploy
+        mod_weapon_wheel_deploy
     COMMENT "Deploying all Hassle Public Mods dev plugins to ${WS_DEV_DIR}")

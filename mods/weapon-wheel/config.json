@@ -1,0 +1,39 @@
+{
+  "id": "sokolovds.weapon-wheel",
+  "name": "Колесо оружия (GTA 5)",
+  "version": "1.0.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "ui",
+  "categories": ["ui"],
+  "subtag": "Оружие",
+  "description": "Радиальное колесо выбора оружия и предметов в руке в стиле GTA 5 для слотов, переключаемых колёсиком мыши. Работает по удержанию или нажатию клавиши, без перехвата клавиш движения.",
+  "requires": [],
+  "requires_api": ["hud.ui", "ue5.weapon"],
+  "optional_api": [],
+  "ui_slots": [],
+  "ui_modify": [],
+  "client_events": [],
+  "network_allowlist": [],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/plugin/wheel_plugin.cpp"
+    ],
+    "include_dirs": ["src"],
+    "defines": [],
+    "deps": ["nlohmann_json"],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_wheel_logic.cpp"
+    ],
+    "test_sources": [],
+    "embed": [
+      "ui/wheel.css",
+      "ui/wheel.html",
+      "ui/wheel.js"
+    ]
+  }
+}
