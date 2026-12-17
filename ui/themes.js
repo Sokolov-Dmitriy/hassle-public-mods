@@ -1,4 +1,5 @@
 (function () {
+  var MOD_ID = 'sokolovds.speedometers';
   var FONT = 'Hassle Open Sans, sans-serif';
 
   function clampVal(v, lo, hi) {
@@ -6,11 +7,21 @@
   }
 
   function clearNode(node) {
-    while (node.firstChild) node.removeChild(node.firstChild);
+    if (!node) return;
+    var ch = node.firstChild;
+    while (ch) {
+      var next = ch.nextSibling;
+      var owner = ch.getAttribute ? ch.getAttribute('data-ws-mod') : null;
+      if (!owner || owner === MOD_ID) {
+        node.removeChild(ch);
+      }
+      ch = next;
+    }
   }
 
   function el(NS, tag, attrs, parent) {
     var n = document.createElementNS(NS, tag);
+    n.setAttribute('data-ws-mod', MOD_ID);
     if (attrs) {
       for (var k in attrs) {
         if (Object.prototype.hasOwnProperty.call(attrs, k)) {
