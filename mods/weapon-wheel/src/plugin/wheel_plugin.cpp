@@ -26,8 +26,8 @@ constexpr uint32_t kRefreshIntervalMs = 250u;
 std::string ComposePageHtml()
 {
     std::string html;
-    html.reserve(ws_assets::ui_wheel_css.size() + ws_assets::ui_wheel_html.size() + 32u);
-    html += "<style>";
+    html.reserve(ws_assets::ui_wheel_css.size() + ws_assets::ui_wheel_html.size() + 128u);
+    html += "<style id=\"sokolovds-weapon-wheel-style\" data-ws-mod=\"sokolovds.weapon-wheel\">";
     html.append(ws_assets::ui_wheel_css);
     html += "</style>";
     html.append(ws_assets::ui_wheel_html);

@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include "core/wheel_logic.hpp"
+#include "ws_embedded_assets.hpp"
 
 namespace {
 
@@ -205,4 +206,22 @@ TEST_CASE("Brass Knuckles in slot 0 preserves weaponId 1 and melee name")
     CHECK(sectors[4].label == "Кастет");
     CHECK(sectors[4].ammoText.empty());
     CHECK(sectors[4].ammoMain == -1);
+}
+
+TEST_CASE("Embedded wheel UI assets follow Workshop UI hygiene")
+{
+    const std::string htmlCode(ws_assets::ui_wheel_html);
+    CHECK(htmlCode.find("id=\"ws-wheel-root\"") != std::string::npos);
+    CHECK(htmlCode.find("id=\"ws-ammo-hud\"") != std::string::npos);
+    CHECK(htmlCode.find("data-ws-mod=\"sokolovds.weapon-wheel\"") != std::string::npos);
+
+    const std::string jsCode(ws_assets::ui_wheel_js);
+    CHECK(jsCode.find("sokolovds.weapon-wheel") != std::string::npos);
+    CHECK(jsCode.find("data-ws-mod") != std::string::npos);
+    CHECK(jsCode.find("syncHideNativeSelector") != std::string::npos);
+    CHECK(jsCode.find("restoreNativeSelector") != std::string::npos);
+    CHECK(jsCode.find("createModEl") != std::string::npos);
+    CHECK(jsCode.find("createModSvgEl") != std::string::npos);
+    CHECK(jsCode.find("document.head") == std::string::npos);
+    CHECK(jsCode.find("ws-wheel-hide-native-style") == std::string::npos);
 }

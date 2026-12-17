@@ -37,22 +37,128 @@
   var R_MID = 186;
   var R_ARC = 246;
   var DEADZONE_PX = 28;
-  var SVG_NS = 'http://www.w3.org/2000/svg';
-  var HIDE_NATIVE_STYLE_ID = 'ws-wheel-hide-native-style';
+  var SVG_NS = 'http:' + '//www.w3.org/2000/svg';
+  var MOD_ID = 'sokolovds.weapon-wheel';
+  var hiddenNativeNodes = [];
 
-  function applyHideNativeSelector(hide) {
-    var existing = document.getElementById(HIDE_NATIVE_STYLE_ID);
-    if (hide) {
-      if (!existing) {
-        var target = document.head || document.documentElement || document.body;
-        if (!target) return;
-        var st = document.createElement('style');
-        st.id = HIDE_NATIVE_STYLE_ID;
-        st.textContent = '.hud-radmir-weapon-selector{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important;}';
-        target.appendChild(st);
+  function createModEl(tag) {
+    var el = document.createElement(tag);
+    el.setAttribute('data-ws-mod', MOD_ID);
+    return el;
+  }
+
+  function createModSvgEl(tag) {
+    var el = document.createElementNS(SVG_NS, tag);
+    el.setAttribute('data-ws-mod', MOD_ID);
+    return el;
+  }
+
+  function restoreStyleProp(el, jsProp, cssProp, savedVal) {
+    try {
+      if (!el || !el.style) return;
+      if (savedVal) {
+        el.style[jsProp] = savedVal;
+      } else {
+        if (el.style.removeProperty) {
+          el.style.removeProperty(cssProp);
+        }
+        el.style[jsProp] = '';
       }
-    } else if (existing && existing.parentNode) {
-      existing.parentNode.removeChild(existing);
+    } catch (e) {}
+  }
+
+  function restoreNativeSelector() {
+    for (var i = 0; i < hiddenNativeNodes.length; i++) {
+      var rec = hiddenNativeNodes[i];
+      try {
+        var el = rec.el;
+        if (!el) continue;
+        var owner = el.getAttribute ? el.getAttribute('data-ws-mod') : null;
+        if (owner && owner !== MOD_ID) continue;
+        if (el.style) {
+          restoreStyleProp(el, 'opacity', 'opacity', rec.opacity);
+          restoreStyleProp(el, 'visibility', 'visibility', rec.visibility);
+          restoreStyleProp(el, 'pointerEvents', 'pointer-events', rec.pointerEvents);
+          if (!rec.hadStyleAttr) {
+            el.removeAttribute('style');
+          }
+        }
+        if (owner === MOD_ID) {
+          el.removeAttribute('data-ws-mod');
+        }
+      } catch (e) {}
+    }
+    hiddenNativeNodes = [];
+
+    var scanRoots = [];
+    var hud = readHudInterface();
+    if (hud && hud.$el && hud.$el.querySelectorAll) scanRoots.push(hud.$el);
+    if (typeof document !== 'undefined' && document.querySelectorAll) scanRoots.push(document);
+    for (var r = 0; r < scanRoots.length; r++) {
+      try {
+        var strays = scanRoots[r].querySelectorAll('.hud-radmir-weapon-selector[data-ws-mod="' + MOD_ID + '"]');
+        for (var s = 0; s < strays.length; s++) {
+          var node = strays[s];
+          if (node.style) {
+            restoreStyleProp(node, 'opacity', 'opacity', '');
+            restoreStyleProp(node, 'visibility', 'visibility', '');
+            restoreStyleProp(node, 'pointerEvents', 'pointer-events', '');
+            if (!node.getAttribute('style')) {
+              node.removeAttribute('style');
+            }
+          }
+          node.removeAttribute('data-ws-mod');
+        }
+      } catch (e) {}
+    }
+  }
+
+  function syncHideNativeSelector() {
+    if (!compactHudEnabled) {
+      restoreNativeSelector();
+      return;
+    }
+
+    var kept = [];
+    for (var k = 0; k < hiddenNativeNodes.length; k++) {
+      if (hiddenNativeNodes[k].el && hiddenNativeNodes[k].el.isConnected !== false) {
+        kept.push(hiddenNativeNodes[k]);
+      }
+    }
+    hiddenNativeNodes = kept;
+
+    var hud = readHudInterface();
+    var hudEl = (hud && hud.$el && hud.$el.querySelectorAll) ? hud.$el : document;
+    if (!hudEl || !hudEl.querySelectorAll) return;
+
+    var list = hudEl.querySelectorAll('.hud-radmir-weapon-selector');
+    for (var i = 0; i < list.length; i++) {
+      var el = list[i];
+      var owner = el.getAttribute ? el.getAttribute('data-ws-mod') : null;
+      if (owner && owner !== MOD_ID) continue;
+
+      var known = false;
+      for (var j = 0; j < hiddenNativeNodes.length; j++) {
+        if (hiddenNativeNodes[j].el === el) {
+          known = true;
+          break;
+        }
+      }
+      if (!known) {
+        hiddenNativeNodes.push({
+          el: el,
+          hadStyleAttr: !!(el.getAttribute && el.getAttribute('style')),
+          opacity: (el.style && el.style.opacity) ? el.style.opacity : '',
+          visibility: (el.style && el.style.visibility) ? el.style.visibility : '',
+          pointerEvents: (el.style && el.style.pointerEvents) ? el.style.pointerEvents : ''
+        });
+        try { el.setAttribute('data-ws-mod', MOD_ID); } catch (e) {}
+      }
+      if (el.style) {
+        if (el.style.opacity !== '0') el.style.opacity = '0';
+        if (el.style.visibility !== 'hidden') el.style.visibility = 'hidden';
+        if (el.style.pointerEvents !== 'none') el.style.pointerEvents = 'none';
+      }
     }
   }
 
@@ -164,9 +270,11 @@
   function renderCompactHud(optWeapon, optClip, optTotal) {
     if (!ammoHudEl) return;
     if (!compactHudEnabled) {
+      restoreNativeSelector();
       ammoHudEl.className = 'ws-ammo-hud-hidden';
       return;
     }
+    syncHideNativeSelector();
     var hud = readHudInterface();
     var info = (hud && hud.info) ? hud.info : null;
     if (!info || info.show === false || hud.hudIsManuallyHidden === true ||
@@ -228,8 +336,8 @@
 
   function setCompactHudEnabled(en) {
     compactHudEnabled = !!en;
-    applyHideNativeSelector(compactHudEnabled);
     if (compactHudEnabled) {
+      syncHideNativeSelector();
       if (compactHudTimer === null) {
         compactHudTimer = setInterval(function () {
           renderCompactHud();
@@ -237,6 +345,7 @@
       }
       renderCompactHud();
     } else {
+      restoreNativeSelector();
       if (compactHudTimer !== null) {
         clearInterval(compactHudTimer);
         compactHudTimer = null;
@@ -364,19 +473,26 @@
   }
 
   function clearNode(node) {
-    while (node && node.firstChild) {
-      node.removeChild(node.firstChild);
+    if (!node) return;
+    var ch = node.firstChild;
+    while (ch) {
+      var next = ch.nextSibling;
+      var owner = ch.getAttribute ? ch.getAttribute('data-ws-mod') : null;
+      if (!owner || owner === MOD_ID) {
+        node.removeChild(ch);
+      }
+      ch = next;
     }
   }
 
   function makeFistSvg() {
-    var s = document.createElementNS(SVG_NS, 'svg');
+    var s = createModSvgEl('svg');
     s.setAttribute('viewBox', '0 0 64 64');
     s.setAttribute('width', '50');
     s.setAttribute('height', '50');
     s.setAttribute('fill', 'none');
 
-    var body = document.createElementNS(SVG_NS, 'path');
+    var body = createModSvgEl('path');
     body.setAttribute('d', 'M14 31c0-6 2-13 6-16 2-1.5 5-.5 6 1.5 2-2.5 6-2 7.5.5 2-2 6-1.5 7.5 1 2.5-1 5.5 1 6 4l1 12c.5 5-2 10-6 13-3 2.3-4.5 4.5-4.5 8.5H23c0-3.8-2-6.5-5-9.5-3-3-4-7.5-4-15z');
     body.setAttribute('fill', '#9CA3AF');
     body.setAttribute('stroke', '#111316');
@@ -384,7 +500,7 @@
     body.setAttribute('stroke-linejoin', 'round');
     s.appendChild(body);
 
-    var fingers = document.createElementNS(SVG_NS, 'path');
+    var fingers = createModSvgEl('path');
     fingers.setAttribute('d', 'M22 18v11M29 15.5v13M36.5 16.5v12.5M44 20v11M18 32c5-2.5 14-2 19 1.5');
     fingers.setAttribute('stroke', '#111316');
     fingers.setAttribute('stroke-width', '2.6');
@@ -392,7 +508,7 @@
     fingers.setAttribute('stroke-linejoin', 'round');
     s.appendChild(fingers);
 
-    var thumb = document.createElementNS(SVG_NS, 'path');
+    var thumb = createModSvgEl('path');
     thumb.setAttribute('d', 'M16 33c3-4 10-5 15-2 3 1.8 4.5 5 2 7.5-2.5 2.5-9 1.5-13 0');
     thumb.setAttribute('fill', '#B4BCC4');
     thumb.setAttribute('stroke', '#111316');
@@ -404,12 +520,12 @@
   }
 
   function makeFallbackGunSvg() {
-    var s = document.createElementNS(SVG_NS, 'svg');
+    var s = createModSvgEl('svg');
     s.setAttribute('viewBox', '0 0 64 36');
     s.setAttribute('width', '74');
     s.setAttribute('height', '42');
     s.setAttribute('fill', 'none');
-    var p = document.createElementNS(SVG_NS, 'path');
+    var p = createModSvgEl('path');
     p.setAttribute('d', 'M8 11h42l6 4-6 3H36l-3 12h-7l2-12H16l-4 7H7l1-14z');
     p.setAttribute('fill', '#B8C0C8');
     p.setAttribute('stroke', '#111316');
@@ -517,7 +633,7 @@
       var isHover = (i === state.hoveredIdx && sec.available);
       var isActive = !!sec.active;
 
-      var basePath = document.createElementNS(SVG_NS, 'path');
+      var basePath = createModSvgEl('path');
       basePath.setAttribute('d', sectorPath(a0, a1, R_IN, R_OUT));
       if (!sec.available) {
         basePath.setAttribute('fill', 'rgba(18, 20, 22, 0.40)');
@@ -531,7 +647,7 @@
       sectorsG.appendChild(basePath);
 
       if (isHover) {
-        var tintPath = document.createElementNS(SVG_NS, 'path');
+        var tintPath = createModSvgEl('path');
         tintPath.setAttribute('d', sectorPath(a0, a1, R_IN, R_OUT));
         tintPath.setAttribute('fill', hexToRgba(state.accent, 0.26));
         sectorsG.appendChild(tintPath);
@@ -543,7 +659,7 @@
 
       var dIn = polar(CX, CY, R_IN, a0);
       var dOut = polar(CX, CY, R_OUT, a0);
-      var div = document.createElementNS(SVG_NS, 'line');
+      var div = createModSvgEl('line');
       div.setAttribute('x1', dIn.x.toFixed(2));
       div.setAttribute('y1', dIn.y.toFixed(2));
       div.setAttribute('x2', dOut.x.toFixed(2));
@@ -573,7 +689,7 @@
         var imgSize = isSmall ? 56 : 210;
         var yOff = hasAmmo ? -10 : 0;
 
-        var img = document.createElement('img');
+        var img = createModEl('img');
         img.className = isSmall ? 'ws-wheel-icon-small' : 'ws-wheel-icon-wide';
         img.style.left = (pos.x - imgSize * 0.5).toFixed(1) + 'px';
         img.style.top = (pos.y - imgSize * 0.5 + yOff).toFixed(1) + 'px';
@@ -589,7 +705,7 @@
               return;
             }
             if (imgEl.parentNode) imgEl.parentNode.removeChild(imgEl);
-            var fb = document.createElement('div');
+            var fb = createModEl('div');
             fb.className = 'ws-wheel-fist';
             fb.style.left = (cxPos - 27).toFixed(1) + 'px';
             fb.style.top = (cyPos - 27 + yDelta).toFixed(1) + 'px';
@@ -600,16 +716,16 @@
         itemsEl.appendChild(img);
 
         if (hasAmmo) {
-          var ammo = document.createElement('div');
+          var ammo = createModEl('div');
           ammo.className = 'ws-wheel-item-ammo';
           ammo.style.left = (pos.x - 60).toFixed(1) + 'px';
           ammo.style.top = (pos.y + 24).toFixed(1) + 'px';
-          var mainSpan = document.createElement('span');
+          var mainSpan = createModEl('span');
           mainSpan.className = 'ws-ammo-main';
           mainSpan.textContent = String(dispMain);
           ammo.appendChild(mainSpan);
           if (dispClip > 0) {
-            var clipSpan = document.createElement('span');
+            var clipSpan = createModEl('span');
             clipSpan.className = 'ws-ammo-clip';
             clipSpan.textContent = '/ ' + String(dispClip);
             ammo.appendChild(clipSpan);
@@ -619,7 +735,7 @@
       }
     }
 
-    var innerRing = document.createElementNS(SVG_NS, 'circle');
+    var innerRing = createModSvgEl('circle');
     innerRing.setAttribute('cx', String(CX));
     innerRing.setAttribute('cy', String(CY));
     innerRing.setAttribute('r', String(R_IN));
@@ -628,7 +744,7 @@
     innerRing.setAttribute('stroke-width', '1.2');
     rimsG.appendChild(innerRing);
 
-    var outerRing = document.createElementNS(SVG_NS, 'circle');
+    var outerRing = createModSvgEl('circle');
     outerRing.setAttribute('cx', String(CX));
     outerRing.setAttribute('cy', String(CY));
     outerRing.setAttribute('r', String(R_OUT));
@@ -639,7 +755,7 @@
 
     for (var kIdx = 0; kIdx < activeArcs.length; kIdx++) {
       var aInfo = activeArcs[kIdx];
-      var arc = document.createElementNS(SVG_NS, 'path');
+      var arc = createModSvgEl('path');
       arc.setAttribute('d', arcPath(aInfo.a0, aInfo.a1, R_ARC));
       arc.setAttribute('fill', 'none');
       arc.setAttribute('stroke', state.accent);
@@ -769,6 +885,9 @@
 
   function onGameWeaponScroll() {
     if (disposed) return;
+    if (compactHudEnabled) {
+      syncHideNativeSelector();
+    }
     if (Date.now() < ignoreScrollUntil) return;
     if (!state.open) {
       emit('scroll_open', {});

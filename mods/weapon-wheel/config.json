@@ -12,7 +12,7 @@
   "requires_api": ["hud.ui", "ue5.weapon"],
   "optional_api": [],
   "ui_slots": [],
-  "ui_modify": [],
+  "ui_modify": ["Hud"],
   "client_events": [],
   "network_allowlist": [],
   "build": {
