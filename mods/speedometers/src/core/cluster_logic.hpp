@@ -415,7 +415,7 @@ inline std::string BuildClusterResetScript(bool restoreSpeedoNow = true)
 {
     std::string out = "try{if(window.__sokolovdsSpeedometersReset)window.__sokolovdsSpeedometersReset(";
     out += (restoreSpeedoNow ? "true" : "false");
-    out += ");var cr=document.querySelectorAll('#bmw-csl-root');"
+    out += ");var cr=document.querySelectorAll('#bmw-csl-root[data-ws-mod=\"sokolovds.speedometers\"]');"
            "for(var k=0;k<cr.length;k++){var p=cr[k].parentNode;"
            "if(p&&(!p.getAttribute||!p.getAttribute('data-ws-page')))p.removeChild(cr[k]);}"
            "var rl=document.querySelectorAll('.hud-radmir-radar[data-ws-mod=\"sokolovds.speedometers\"],.hud-hassle-radar[data-ws-mod=\"sokolovds.speedometers\"]');"

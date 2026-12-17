@@ -15,7 +15,7 @@
   function removeStrayClusterRoots(keepEl) {
     if (typeof document === 'undefined' || !document.querySelectorAll) return;
     try {
-      var list = document.querySelectorAll('#bmw-csl-root');
+      var list = document.querySelectorAll('#bmw-csl-root[data-ws-mod="' + MOD_ID + '"]');
       for (var i = 0; i < list.length; i++) {
         if (list[i] !== keepEl && list[i].parentNode) {
           list[i].parentNode.removeChild(list[i]);
@@ -201,12 +201,25 @@
     };
   }
 
+  function clearModChildren(node) {
+    if (!node) return;
+    var ch = node.firstChild;
+    while (ch) {
+      var next = ch.nextSibling;
+      var owner = ch.getAttribute ? ch.getAttribute('data-ws-mod') : null;
+      if (!owner || owner === MOD_ID) {
+        node.removeChild(ch);
+      }
+      ch = next;
+    }
+  }
+
   function buildTicksAndLabels(poly, tickGroupId, labelGroupId, labels, subPerMajor, inwardSign, redFromMajor) {
     var tGrp = rootEl.querySelector('#' + tickGroupId);
     var lGrp = rootEl.querySelector('#' + labelGroupId);
     if (!tGrp || !lGrp) return [];
-    while (tGrp.firstChild) tGrp.removeChild(tGrp.firstChild);
-    while (lGrp.firstChild) lGrp.removeChild(lGrp.firstChild);
+    clearModChildren(tGrp);
+    clearModChildren(lGrp);
 
     var majorCount = labels.length;
     var steps = (majorCount - 1) * subPerMajor;
@@ -221,6 +234,7 @@
       var tickLen = isMajor ? 10 : 5;
 
       var line = document.createElementNS(NS, 'line');
+      line.setAttribute('data-ws-mod', MOD_ID);
       line.setAttribute('x1', sn.x.toFixed(1));
       line.setAttribute('y1', sn.y.toFixed(1));
       line.setAttribute('x2', (sn.x + sn.nx * tickLen).toFixed(1));
@@ -242,6 +256,7 @@
         var lx = sn.x + sn.nx * lblDist;
         var ly = sn.y + sn.ny * lblDist + 4.5;
         var txt = document.createElementNS(NS, 'text');
+        txt.setAttribute('data-ws-mod', MOD_ID);
         txt.setAttribute('x', lx.toFixed(1));
         txt.setAttribute('y', ly.toFixed(1));
         txt.setAttribute('fill', isRed ? '#FCA5A5' : '#F1F5F9');
@@ -370,7 +385,9 @@
           restoreStyleProp(node, 'opacity', 'opacity', '');
           restoreStyleProp(node, 'visibility', 'visibility', '');
           restoreStyleProp(node, 'pointerEvents', 'pointer-events', '');
-          node.removeAttribute('style');
+          if (!node.getAttribute('style')) {
+            node.removeAttribute('style');
+          }
           node.removeAttribute('data-ws-mod');
         }
       } catch (e) {}
@@ -503,12 +520,16 @@
     if (!hudEl || !hudEl.querySelector) return;
     if (!mountClusterIntoHud(hudEl)) return;
 
-    // 1. Hide stock speedometer completely
+    // 1. Additive Hud modification while driving (ui_modify: ["Hud"]):
+    //    Reversibly hide only the stock speedometer widget with full inline-style restoration on exit/unload/disable.
+    //    All other Hud widgets (chat, HP/armor/hunger, balance, weapon selector, voice/timers) remain untouched.
     cancelSpeedoRestoreTimer();
     var spList = hudEl.querySelectorAll('.hud-radmir-speedometer, .hud-speedometer, .hud-hassle-speedometer');
     var i;
     for (i = 0; i < spList.length; i++) {
       var sp = spList[i];
+      var spOwner = sp.getAttribute ? sp.getAttribute('data-ws-mod') : null;
+      if (spOwner && spOwner !== MOD_ID) continue;
       var known = false;
       var k;
       for (k = 0; k < hudMem.speedoNodes.length; k++) {
@@ -529,11 +550,14 @@
       if (sp.style.pointerEvents !== 'none') sp.style.pointerEvents = 'none';
     }
 
-    // 2. Embed ONLY .hud-radmir-radar (NOT .hud-radmir-radar-wrapper so voice/timers stay at bottom-left)
+    // 2. Visually align ONLY .hud-radmir-radar / .hud-hassle-radar inside #bmw-csl-map-slot via position: fixed.
+    //    The radar node is NEVER reparented out of Vue's DOM; inline styles are fully restored on exit/unload/disable.
     var isScaled = isRadarScaledNow(hudComp, hudEl);
 
     var radarEl = hudEl.querySelector('.hud-radmir-radar') || hudEl.querySelector('.hud-hassle-radar');
     if (!radarEl) return;
+    var radarOwner = radarEl.getAttribute ? radarEl.getAttribute('data-ws-mod') : null;
+    if (radarOwner && radarOwner !== MOD_ID) return;
 
     var slotRect = slotEl.getBoundingClientRect ? slotEl.getBoundingClientRect() : null;
     if (!slotRect || slotRect.width < 40 || slotRect.height < 30) {

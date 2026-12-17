@@ -243,6 +243,14 @@ TEST_CASE("BMW Cluster: JSON состояния и проверка Gameface UI"
     CHECK(jsCode.find("style.display") != std::string::npos);
     CHECK(jsCode.find("mountClusterIntoHud") != std::string::npos);
     CHECK(jsCode.find("restoreClusterHost") != std::string::npos);
+    CHECK(jsCode.find("clearModChildren") != std::string::npos);
+    CHECK(jsCode.find("line.setAttribute('data-ws-mod', MOD_ID)") != std::string::npos);
+    CHECK(jsCode.find("txt.setAttribute('data-ws-mod', MOD_ID)") != std::string::npos);
+
+    const std::string themesCode(ws_assets::ui_themes_js);
+    CHECK(themesCode.find("sokolovds.speedometers") != std::string::npos);
+    CHECK(themesCode.find("n.setAttribute('data-ws-mod', MOD_ID)") != std::string::npos);
+    CHECK(themesCode.find("data-ws-mod") != std::string::npos);
     CHECK(jsCode.find("zIndex = '1'") != std::string::npos);
     CHECK(jsCode.find("89999") == std::string::npos);
     CHECK(jsCode.find("root.querySelector('#csl-") == std::string::npos);
