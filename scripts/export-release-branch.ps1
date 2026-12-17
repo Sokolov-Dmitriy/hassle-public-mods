@@ -118,7 +118,7 @@ try {
 
     # 3. Валидация через workshop-ci/scripts/scan_sources.py
     if (-not $SkipScan) {
-        $scanScript = Join-Path (Split-Path $repoRoot -Parent) 'reseller-workshop\workshop-ci\scripts\scan_sources.py'
+        $scanScript = Join-Path (Split-Path (Split-Path $repoRoot -Parent) -Parent) 'workshop-ci\scripts\scan_sources.py'
         if (Test-Path $scanScript) {
             $pythonCmd = Get-Command python -ErrorAction SilentlyContinue
             if (-not $pythonCmd) {

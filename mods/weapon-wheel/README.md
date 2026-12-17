@@ -40,6 +40,6 @@
 ```powershell
 cmake --build --preset release --target mod_weapon_wheel mod_weapon_wheel_tests
 .\build\release\mod_weapon_wheel_tests.exe
-python ..\reseller-workshop\workshop-ci\scripts\scan_sources.py --repo .\mods\weapon-wheel --expected-id sokolovds.weapon-wheel --expected-version 1.0.0
+python ..\..\workshop-ci\scripts\scan_sources.py --repo .\mods\weapon-wheel --expected-id sokolovds.weapon-wheel --expected-version 1.0.0
 cmake --build --preset release --target mod_weapon_wheel_deploy
 ```

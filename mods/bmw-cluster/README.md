@@ -43,6 +43,6 @@
 ```powershell
 cmake --build --preset release --target mod_bmw_cluster mod_bmw_cluster_tests
 .\build\release\mod_bmw_cluster_tests.exe
-python ..\reseller-workshop\workshop-ci\scripts\scan_sources.py --repo .\mods\bmw-cluster --expected-id sokolovds.bmw-cluster --expected-version 0.1.0
+python ..\..\workshop-ci\scripts\scan_sources.py --repo .\mods\bmw-cluster --expected-id sokolovds.bmw-cluster --expected-version 0.1.0
 cmake --build --preset release --target mod_bmw_cluster_deploy
 ```
