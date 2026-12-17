@@ -21,7 +21,7 @@
 | `mods/old-cars` | `sokolovds.old-cars` | `1.0.0` | Реальные названия марок и моделей авто в интерфейсах, 2D-логотипы в `CarsShop` и 3D-шильдики (`vehicle_badge_set`) |
 | `mods/car-utils` | `sokolovds.car-utils` | `0.1.0` | Авторемень, автозакрытие дверей, автозапуск двигателя и автозаправка на АЗС |
 | `mods/minigames` | `sokolovds.minigames` | `0.1.0` | Классический Google Динозаврик на экране очереди подключения |
-| `mods/speedometers` | `sokolovds.speedometers` | `0.1.0` | Приборные панели (Standard, BMW M, Mercedes-AMG W222, VAG Active Info) со встроенным радаром и автопереключением по марке авто |
+| `mods/speedometers` | `sokolovds.speedometers` | `0.1.1` | Приборные панели (Standard, BMW M, Mercedes-AMG W222, VAG Active Info) со встроенным радаром и автопереключением по марке авто |
 | `mods/weapon-wheel` | `sokolovds.weapon-wheel` | `1.0.1` | Радиальное колесо выбора оружия в стиле GTA 5 (колёсико мыши и клавиша) и компактный счётчик патронов вместо стандартного селектора |
 
 > **Ассеты (`assets/`):** каталоги `mods/gun-pack/assets/` и `mods/old-cars/assets/` хостятся в ветке `master` (плагины докачивают их в рантайме с `raw.githubusercontent.com`) и **не** включаются в релизные ветки `release/<id>/<version>` при экспорте для Workshop CI.
