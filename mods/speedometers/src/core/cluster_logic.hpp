@@ -418,12 +418,15 @@ inline std::string BuildClusterResetScript(bool restoreSpeedoNow = true)
     out += ");var cr=document.querySelectorAll('#bmw-csl-root[data-ws-mod=\"sokolovds.speedometers\"]');"
            "for(var k=0;k<cr.length;k++){var p=cr[k].parentNode;"
            "if(p&&(!p.getAttribute||!p.getAttribute('data-ws-page')))p.removeChild(cr[k]);}"
-           "var rl=document.querySelectorAll('.hud-radmir-radar[data-ws-mod=\"sokolovds.speedometers\"],.hud-hassle-radar[data-ws-mod=\"sokolovds.speedometers\"]');"
-           "for(var i=0;i<rl.length;i++){rl[i].removeAttribute('style');rl[i].removeAttribute('data-ws-mod');}";
+           "var rl=document.querySelectorAll('.hud-radmir-radar,.hud-hassle-radar');"
+           "for(var i=0;i<rl.length;i++){var r=rl[i];"
+           "if(r.getAttribute&&(r.getAttribute('data-ws-mod-radar')==='sokolovds.speedometers'||r.getAttribute('data-ws-mod')==='sokolovds.speedometers')){"
+           "r.removeAttribute('style');r.removeAttribute('data-ws-mod-radar');r.removeAttribute('data-ws-mod');}}";
     if (restoreSpeedoNow) {
-        out += "var l=document.querySelectorAll('[data-ws-mod=\"sokolovds.speedometers\"]');"
-               "for(var j=0;j<l.length;j++){var e=l[j];if(e.id==='bmw-csl-root')continue;"
-               "e.removeAttribute('style');e.removeAttribute('data-ws-mod');}";
+        out += "var sl=document.querySelectorAll('.hud-radmir-speedometer,.hud-speedometer,.hud-hassle-speedometer');"
+               "for(var j=0;j<sl.length;j++){var e=sl[j];"
+               "if(e.getAttribute&&(e.getAttribute('data-ws-mod-hide')==='sokolovds.speedometers'||e.getAttribute('data-ws-mod')==='sokolovds.speedometers')){"
+               "e.removeAttribute('style');e.removeAttribute('data-ws-mod-hide');e.removeAttribute('data-ws-mod');}}";
     }
     out += "}catch(e){}";
     return out;

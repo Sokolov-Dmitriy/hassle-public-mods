@@ -2,7 +2,19 @@
   if (!root) return;
 
   var MOD_ID = 'sokolovds.speedometers';
+  var SPEEDO_ATTR = 'data-ws-mod-hide';
+  var RADAR_ATTR = 'data-ws-mod-radar';
   var NS = 'http:' + '//www.w3.org/2000/svg';
+
+  function isPageDetached() {
+    if (!root || !root.parentNode || root.isConnected === false) return true;
+    if (typeof document !== 'undefined' && document.body &&
+        typeof document.body.contains === 'function' &&
+        !document.body.contains(root)) {
+      return true;
+    }
+    return false;
+  }
 
   if (window.__sokolovdsSpeedometersReset) {
     try { window.__sokolovdsSpeedometersReset(true); } catch (e) {}
@@ -334,6 +346,9 @@
       if (!sv || !sv.hadStyleAttr) {
         el.removeAttribute('style');
       }
+      if (el.getAttribute(RADAR_ATTR) === MOD_ID) {
+        el.removeAttribute(RADAR_ATTR);
+      }
       if (el.getAttribute('data-ws-mod') === MOD_ID) {
         el.removeAttribute('data-ws-mod');
       }
@@ -347,22 +362,32 @@
     }
   }
 
+  function restoreSpeedoNode(node, rec) {
+    if (!node || !node.style) return;
+    restoreStyleProp(node, 'opacity', 'opacity', rec ? rec.opacity : '');
+    restoreStyleProp(node, 'visibility', 'visibility', rec ? rec.visibility : '');
+    restoreStyleProp(node, 'pointerEvents', 'pointer-events', rec ? rec.pointerEvents : '');
+    if (rec ? !rec.hadStyleAttr : !node.getAttribute('style')) {
+      node.removeAttribute('style');
+    }
+    if (node.getAttribute && node.getAttribute(SPEEDO_ATTR) === MOD_ID) {
+      node.removeAttribute(SPEEDO_ATTR);
+    }
+    if (node.getAttribute && node.getAttribute('data-ws-mod') === MOD_ID) {
+      node.removeAttribute('data-ws-mod');
+    }
+  }
+
   function restoreSpeedo() {
     var i;
     for (i = 0; i < hudMem.speedoNodes.length; i++) {
       var rec = hudMem.speedoNodes[i];
       try {
-        if (rec.el && rec.el.style) {
-          restoreStyleProp(rec.el, 'opacity', 'opacity', rec.opacity);
-          restoreStyleProp(rec.el, 'visibility', 'visibility', rec.visibility);
-          restoreStyleProp(rec.el, 'pointerEvents', 'pointer-events', rec.pointerEvents);
-          if (!rec.hadStyleAttr) {
-            rec.el.removeAttribute('style');
-          }
-          if (rec.el.getAttribute('data-ws-mod') === MOD_ID) {
-            rec.el.removeAttribute('data-ws-mod');
-          }
-        }
+        if (!rec.el) continue;
+        var hideOwner = rec.el.getAttribute ? rec.el.getAttribute(SPEEDO_ATTR) : null;
+        var modOwner = rec.el.getAttribute ? rec.el.getAttribute('data-ws-mod') : null;
+        if ((hideOwner && hideOwner !== MOD_ID) || (modOwner && modOwner !== MOD_ID)) continue;
+        restoreSpeedoNode(rec.el, rec);
       } catch (e) {}
     }
     hudMem.speedoNodes = [];
@@ -374,21 +399,15 @@
     var r;
     for (r = 0; r < scanRoots.length; r++) {
       try {
-        var spStrays = scanRoots[r].querySelectorAll(
-          '.hud-radmir-speedometer[data-ws-mod="' + MOD_ID + '"], ' +
-          '.hud-speedometer[data-ws-mod="' + MOD_ID + '"], ' +
-          '.hud-hassle-speedometer[data-ws-mod="' + MOD_ID + '"]'
-        );
+        var spStrays = scanRoots[r].querySelectorAll('.hud-radmir-speedometer, .hud-speedometer, .hud-hassle-speedometer');
         var s;
         for (s = 0; s < spStrays.length; s++) {
           var node = spStrays[s];
-          restoreStyleProp(node, 'opacity', 'opacity', '');
-          restoreStyleProp(node, 'visibility', 'visibility', '');
-          restoreStyleProp(node, 'pointerEvents', 'pointer-events', '');
-          if (!node.getAttribute('style')) {
-            node.removeAttribute('style');
+          var hideOwner2 = node.getAttribute ? node.getAttribute(SPEEDO_ATTR) : null;
+          var modOwner2 = node.getAttribute ? node.getAttribute('data-ws-mod') : null;
+          if (hideOwner2 === MOD_ID || modOwner2 === MOD_ID) {
+            restoreSpeedoNode(node, null);
           }
-          node.removeAttribute('data-ws-mod');
         }
       } catch (e) {}
     }
@@ -416,10 +435,15 @@
     var r;
     for (r = 0; r < scanRoots.length; r++) {
       try {
-        var strays = scanRoots[r].querySelectorAll('.hud-radmir-radar[data-ws-mod="' + MOD_ID + '"], .hud-hassle-radar[data-ws-mod="' + MOD_ID + '"]');
+        var strays = scanRoots[r].querySelectorAll('.hud-radmir-radar, .hud-hassle-radar');
         var s;
         for (s = 0; s < strays.length; s++) {
-          clearRadarInline(strays[s], null);
+          var rn = strays[s];
+          var rOwner = rn.getAttribute ? rn.getAttribute(RADAR_ATTR) : null;
+          var mOwner = rn.getAttribute ? rn.getAttribute('data-ws-mod') : null;
+          if (rOwner === MOD_ID || mOwner === MOD_ID) {
+            clearRadarInline(rn, null);
+          }
         }
       } catch (e) {}
     }
@@ -528,8 +552,12 @@
     var i;
     for (i = 0; i < spList.length; i++) {
       var sp = spList[i];
+      var spHideOwner = sp.getAttribute ? sp.getAttribute(SPEEDO_ATTR) : null;
       var spOwner = sp.getAttribute ? sp.getAttribute('data-ws-mod') : null;
-      if (spOwner && spOwner !== MOD_ID) continue;
+      if ((spHideOwner && spHideOwner !== MOD_ID) || (spOwner && spOwner !== MOD_ID)) continue;
+      if (spOwner === MOD_ID) {
+        try { sp.removeAttribute('data-ws-mod'); } catch (e) {}
+      }
       var known = false;
       var k;
       for (k = 0; k < hudMem.speedoNodes.length; k++) {
@@ -543,7 +571,9 @@
           visibility: sp.style.visibility || '',
           pointerEvents: sp.style.pointerEvents || ''
         });
-        try { sp.setAttribute('data-ws-mod', MOD_ID); } catch (e) {}
+      }
+      if (spHideOwner !== MOD_ID) {
+        try { sp.setAttribute(SPEEDO_ATTR, MOD_ID); } catch (e) {}
       }
       if (sp.style.opacity !== '0') sp.style.opacity = '0';
       if (sp.style.visibility !== 'hidden') sp.style.visibility = 'hidden';
@@ -556,8 +586,12 @@
 
     var radarEl = hudEl.querySelector('.hud-radmir-radar') || hudEl.querySelector('.hud-hassle-radar');
     if (!radarEl) return;
+    var radarMarkOwner = radarEl.getAttribute ? radarEl.getAttribute(RADAR_ATTR) : null;
     var radarOwner = radarEl.getAttribute ? radarEl.getAttribute('data-ws-mod') : null;
-    if (radarOwner && radarOwner !== MOD_ID) return;
+    if ((radarMarkOwner && radarMarkOwner !== MOD_ID) || (radarOwner && radarOwner !== MOD_ID)) return;
+    if (radarOwner === MOD_ID) {
+      try { radarEl.removeAttribute('data-ws-mod'); } catch (e) {}
+    }
 
     var slotRect = slotEl.getBoundingClientRect ? slotEl.getBoundingClientRect() : null;
     if (!slotRect || slotRect.width < 40 || slotRect.height < 30) {
@@ -588,7 +622,9 @@
         transformOrigin: radarEl.style.transformOrigin || '',
         zIndex: radarEl.style.zIndex || ''
       };
-      try { radarEl.setAttribute('data-ws-mod', MOD_ID); } catch (e) {}
+    }
+    if (radarMarkOwner !== MOD_ID) {
+      try { radarEl.setAttribute(RADAR_ATTR, MOD_ID); } catch (e) {}
     }
 
     var mapOp = clampVal(cppState.map_opacity, 35, 100) / 100;
@@ -898,7 +934,12 @@
   }
 
   function renderFrame() {
-    if (!cppState.visible || !root || !root.parentNode || !rootEl) {
+    if (isPageDetached() || !rootEl) {
+      stopLoop();
+      resetAllHud(true);
+      return;
+    }
+    if (!cppState.visible) {
       stopLoop();
       resetAllHud(false);
       return;
