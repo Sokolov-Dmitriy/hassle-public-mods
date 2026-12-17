@@ -1,0 +1,56 @@
+{
+  "id": "sokolovds.speedometers",
+  "name": "Приборные панели",
+  "version": "0.1.0",
+  "sdk_abi": 1,
+  "author": "sokolovds",
+  "category": "transport",
+  "categories": [
+    "transport",
+    "ui"
+  ],
+  "subtag": "Приборка",
+  "description": "Приборные панели со встроенным в центр радаром и автопереключением по марке авто: BMW M Live Cockpit Pro, Mercedes-AMG W222, VAG Active Info Display (Audi / VW / Skoda) и универсальная стандартная приборка. Настройки масштаба, прозрачности, стиля стекла и расположения.",
+  "requires": [],
+  "requires_api": [
+    "hud.ui",
+    "hud.vehicle"
+  ],
+  "optional_api": [
+    "ue5.vehicle"
+  ],
+  "ui_slots": [],
+  "ui_modify": [
+    "Hud"
+  ],
+  "client_events": [],
+  "network_allowlist": [],
+  "build": {
+    "std": "c++17",
+    "sources": [
+      "src/main.cpp",
+      "src/plugin/cluster_plugin.cpp"
+    ],
+    "include_dirs": [
+      "src"
+    ],
+    "defines": [],
+    "deps": [
+      "nlohmann_json"
+    ],
+    "win_libs": [],
+    "tests": [
+      "tests/test_main.cpp",
+      "tests/test_cluster_logic.cpp"
+    ],
+    "test_sources": [
+      "src/plugin/cluster_plugin.cpp"
+    ],
+    "embed": [
+      "ui/cluster.css",
+      "ui/cluster.html",
+      "ui/themes.js",
+      "ui/cluster.js"
+    ]
+  }
+}
