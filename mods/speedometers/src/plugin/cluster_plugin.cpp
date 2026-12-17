@@ -226,7 +226,7 @@ uint32_t ClusterPlugin::Init(ws::Host host)
     scope_ += host_.event_subscribe(WS_EV_SESSION_END, evHandler);
 
     SyncUi(true);
-    host_.log_info("sokolovds.bmw-cluster initialized");
+    host_.log_info("sokolovds.speedometers initialized");
     return WS_OK;
 }
 

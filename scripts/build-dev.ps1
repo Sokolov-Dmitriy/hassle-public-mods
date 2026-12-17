@@ -33,16 +33,20 @@ $modMap = @{
     'sokolovds.car-utils' = 'mod_car_utils'
     'auto-belt'           = 'mod_car_utils'
     'hassle-auto-belt'    = 'mod_car_utils'
-    'minigames'           = 'mod_minigames'
-    'sokolovds.minigames' = 'mod_minigames'
-    'hassle-minigames'    = 'mod_minigames'
+    'minigames'               = 'mod_minigames'
+    'sokolovds.minigames'     = 'mod_minigames'
+    'hassle-minigames'        = 'mod_minigames'
+    'speedometers'            = 'mod_speedometers'
+    'sokolovds.speedometers'  = 'mod_speedometers'
+    'weapon-wheel'            = 'mod_weapon_wheel'
+    'sokolovds.weapon-wheel'  = 'mod_weapon_wheel'
 }
 
 $selectedTargets = @()
 foreach ($m in $Mod) {
     $key = $m.Trim().ToLowerInvariant()
     if (-not $modMap.ContainsKey($key)) {
-        throw "Неизвестный модуль '$m'. Доступно: clock, gun-pack, skin-changer, old-cars, car-utils, minigames"
+        throw "Неизвестный модуль '$m'. Доступно: clock, gun-pack, skin-changer, old-cars, car-utils, minigames, speedometers, weapon-wheel"
     }
     $t = $modMap[$key]
     if ($selectedTargets -notcontains $t) {

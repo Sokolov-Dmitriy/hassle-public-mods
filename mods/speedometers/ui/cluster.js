@@ -1,11 +1,11 @@
 (function () {
   if (!root) return;
 
-  var MOD_ID = 'sokolovds.bmw-cluster';
+  var MOD_ID = 'sokolovds.speedometers';
   var NS = 'http:' + '//www.w3.org/2000/svg';
 
-  if (window.__sokolovdsBmwClusterReset) {
-    try { window.__sokolovdsBmwClusterReset(true); } catch (e) {}
+  if (window.__sokolovdsSpeedometersReset) {
+    try { window.__sokolovdsSpeedometersReset(true); } catch (e) {}
   }
   if (window.__sokolovdsBmwSpeedoTimer) {
     try { clearTimeout(window.__sokolovdsBmwSpeedoTimer); } catch (e) {}
@@ -456,7 +456,7 @@
     }
   }
 
-  window.__sokolovdsBmwClusterReset = function (restoreSpeedoNow) {
+  window.__sokolovdsSpeedometersReset = function (restoreSpeedoNow) {
     stopLoop();
     resetAllHud(restoreSpeedoNow);
   };

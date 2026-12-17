@@ -34,6 +34,10 @@ $aliasMap = @{
     'minigames'              = 'minigames'
     'sokolovds.minigames'    = 'minigames'
     'hassle-minigames'       = 'minigames'
+    'speedometers'           = 'speedometers'
+    'sokolovds.speedometers' = 'speedometers'
+    'weapon-wheel'           = 'weapon-wheel'
+    'sokolovds.weapon-wheel' = 'weapon-wheel'
 }
 
 $modKey = $Mod.Trim().ToLowerInvariant()

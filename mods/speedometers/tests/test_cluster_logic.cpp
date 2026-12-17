@@ -211,8 +211,8 @@ TEST_CASE("BMW Cluster: JSON состояния и проверка Gameface UI"
     const std::string resetJs = bmwcsl::BuildClusterResetScript();
     const std::string resetJsDeferred = bmwcsl::BuildClusterResetScript(false);
 
-    CHECK(resetJs.find("__sokolovdsBmwClusterReset(true)") != std::string::npos);
-    CHECK(resetJsDeferred.find("__sokolovdsBmwClusterReset(false)") != std::string::npos);
+    CHECK(resetJs.find("__sokolovdsSpeedometersReset(true)") != std::string::npos);
+    CHECK(resetJsDeferred.find("__sokolovdsSpeedometersReset(false)") != std::string::npos);
     CHECK(jsCode.find("scheduleSpeedoRestore") != std::string::npos);
 
     CHECK(jsCode.find("window.Speedometer") != std::string::npos);

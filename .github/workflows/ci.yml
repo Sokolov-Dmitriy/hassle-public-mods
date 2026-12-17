@@ -76,7 +76,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $depsDir = (Join-Path $env:GITHUB_WORKSPACE '.workshop-deps') -replace '\\', '/'
-          foreach ($mod in @('clock', 'gun-pack', 'skin-changer', 'old-cars', 'car-utils', 'minigames')) {
+          foreach ($mod in @('clock', 'gun-pack', 'skin-changer', 'old-cars', 'car-utils', 'minigames', 'speedometers', 'weapon-wheel')) {
             Write-Host "=== Standalone build: $mod ==="
             & ./scripts/export-release-branch.ps1 -Mod $mod -StageOnly -SkipScan
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

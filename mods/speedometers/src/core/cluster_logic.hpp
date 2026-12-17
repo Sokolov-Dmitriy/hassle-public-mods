@@ -15,8 +15,8 @@
 
 namespace bmwcsl {
 
-inline constexpr const char* kModId = "sokolovds.bmw-cluster";
-inline constexpr const char* kPageId = "bmw_cluster";
+inline constexpr const char* kModId = "sokolovds.speedometers";
+inline constexpr const char* kPageId = "speedometers";
 
 inline constexpr const char* kPrefEnabled = "enabled";
 inline constexpr const char* kPrefThemeMode = "theme_mode";
@@ -404,7 +404,7 @@ inline std::string_view TrimTrailingWs(std::string_view sv)
 
 inline std::string BuildClusterPageHtml()
 {
-    std::string out = "<style id=\"sokolovds-bmw-cluster-style\" data-ws-mod=\"sokolovds.bmw-cluster\">";
+    std::string out = "<style id=\"sokolovds-speedometers-style\" data-ws-mod=\"sokolovds.speedometers\">";
     out.append(detail::TrimTrailingWs(ws_assets::ui_cluster_css));
     out += "</style>";
     out.append(detail::TrimTrailingWs(ws_assets::ui_cluster_html));
@@ -413,15 +413,15 @@ inline std::string BuildClusterPageHtml()
 
 inline std::string BuildClusterResetScript(bool restoreSpeedoNow = true)
 {
-    std::string out = "try{if(window.__sokolovdsBmwClusterReset)window.__sokolovdsBmwClusterReset(";
+    std::string out = "try{if(window.__sokolovdsSpeedometersReset)window.__sokolovdsSpeedometersReset(";
     out += (restoreSpeedoNow ? "true" : "false");
     out += ");var cr=document.querySelectorAll('#bmw-csl-root');"
            "for(var k=0;k<cr.length;k++){var p=cr[k].parentNode;"
            "if(p&&(!p.getAttribute||!p.getAttribute('data-ws-page')))p.removeChild(cr[k]);}"
-           "var rl=document.querySelectorAll('.hud-radmir-radar[data-ws-mod=\"sokolovds.bmw-cluster\"],.hud-hassle-radar[data-ws-mod=\"sokolovds.bmw-cluster\"]');"
+           "var rl=document.querySelectorAll('.hud-radmir-radar[data-ws-mod=\"sokolovds.speedometers\"],.hud-hassle-radar[data-ws-mod=\"sokolovds.speedometers\"]');"
            "for(var i=0;i<rl.length;i++){rl[i].removeAttribute('style');rl[i].removeAttribute('data-ws-mod');}";
     if (restoreSpeedoNow) {
-        out += "var l=document.querySelectorAll('[data-ws-mod=\"sokolovds.bmw-cluster\"]');"
+        out += "var l=document.querySelectorAll('[data-ws-mod=\"sokolovds.speedometers\"]');"
                "for(var j=0;j<l.length;j++){var e=l[j];if(e.id==='bmw-csl-root')continue;"
                "e.removeAttribute('style');e.removeAttribute('data-ws-mod');}";
     }

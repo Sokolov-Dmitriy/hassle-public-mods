@@ -1,5 +1,5 @@
 #pragma once
-// Жизненный цикл и подписки мода sokolovds.bmw-cluster.
+// Жизненный цикл и подписки мода sokolovds.speedometers.
 #include <cstdint>
 #include <mutex>
 #include <string>
