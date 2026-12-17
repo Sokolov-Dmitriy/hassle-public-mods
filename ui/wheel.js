@@ -39,7 +39,18 @@
   var DEADZONE_PX = 28;
   var SVG_NS = 'http:' + '//www.w3.org/2000/svg';
   var MOD_ID = 'sokolovds.weapon-wheel';
+  var HIDE_ATTR = 'data-ws-mod-hide';
   var hiddenNativeNodes = [];
+
+  function isPageDetached() {
+    if (!wheelRoot || wheelRoot.isConnected === false) return true;
+    if (typeof document !== 'undefined' && document.body &&
+        typeof document.body.contains === 'function' &&
+        !document.body.contains(wheelRoot)) {
+      return true;
+    }
+    return false;
+  }
 
   function createModEl(tag) {
     var el = document.createElement(tag);
@@ -67,25 +78,31 @@
     } catch (e) {}
   }
 
+  function restoreNativeNode(el, rec) {
+    if (!el) return;
+    var hideOwner = el.getAttribute ? el.getAttribute(HIDE_ATTR) : null;
+    var modOwner = el.getAttribute ? el.getAttribute('data-ws-mod') : null;
+    if ((hideOwner && hideOwner !== MOD_ID) || (modOwner && modOwner !== MOD_ID)) return;
+    if (el.style) {
+      restoreStyleProp(el, 'opacity', 'opacity', rec ? rec.opacity : '');
+      restoreStyleProp(el, 'visibility', 'visibility', rec ? rec.visibility : '');
+      restoreStyleProp(el, 'pointerEvents', 'pointer-events', rec ? rec.pointerEvents : '');
+      if (rec ? !rec.hadStyleAttr : !el.getAttribute('style')) {
+        el.removeAttribute('style');
+      }
+    }
+    if (hideOwner === MOD_ID) {
+      el.removeAttribute(HIDE_ATTR);
+    }
+    if (modOwner === MOD_ID) {
+      el.removeAttribute('data-ws-mod');
+    }
+  }
+
   function restoreNativeSelector() {
     for (var i = 0; i < hiddenNativeNodes.length; i++) {
-      var rec = hiddenNativeNodes[i];
       try {
-        var el = rec.el;
-        if (!el) continue;
-        var owner = el.getAttribute ? el.getAttribute('data-ws-mod') : null;
-        if (owner && owner !== MOD_ID) continue;
-        if (el.style) {
-          restoreStyleProp(el, 'opacity', 'opacity', rec.opacity);
-          restoreStyleProp(el, 'visibility', 'visibility', rec.visibility);
-          restoreStyleProp(el, 'pointerEvents', 'pointer-events', rec.pointerEvents);
-          if (!rec.hadStyleAttr) {
-            el.removeAttribute('style');
-          }
-        }
-        if (owner === MOD_ID) {
-          el.removeAttribute('data-ws-mod');
-        }
+        restoreNativeNode(hiddenNativeNodes[i].el, hiddenNativeNodes[i]);
       } catch (e) {}
     }
     hiddenNativeNodes = [];
@@ -96,18 +113,14 @@
     if (typeof document !== 'undefined' && document.querySelectorAll) scanRoots.push(document);
     for (var r = 0; r < scanRoots.length; r++) {
       try {
-        var strays = scanRoots[r].querySelectorAll('.hud-radmir-weapon-selector[data-ws-mod="' + MOD_ID + '"]');
+        var strays = scanRoots[r].querySelectorAll('.hud-radmir-weapon-selector');
         for (var s = 0; s < strays.length; s++) {
           var node = strays[s];
-          if (node.style) {
-            restoreStyleProp(node, 'opacity', 'opacity', '');
-            restoreStyleProp(node, 'visibility', 'visibility', '');
-            restoreStyleProp(node, 'pointerEvents', 'pointer-events', '');
-            if (!node.getAttribute('style')) {
-              node.removeAttribute('style');
-            }
+          var hideOwner = node.getAttribute ? node.getAttribute(HIDE_ATTR) : null;
+          var modOwner = node.getAttribute ? node.getAttribute('data-ws-mod') : null;
+          if (hideOwner === MOD_ID || modOwner === MOD_ID) {
+            restoreNativeNode(node, null);
           }
-          node.removeAttribute('data-ws-mod');
         }
       } catch (e) {}
     }
@@ -134,8 +147,12 @@
     var list = hudEl.querySelectorAll('.hud-radmir-weapon-selector');
     for (var i = 0; i < list.length; i++) {
       var el = list[i];
-      var owner = el.getAttribute ? el.getAttribute('data-ws-mod') : null;
-      if (owner && owner !== MOD_ID) continue;
+      var hideOwner = el.getAttribute ? el.getAttribute(HIDE_ATTR) : null;
+      var modOwner = el.getAttribute ? el.getAttribute('data-ws-mod') : null;
+      if ((hideOwner && hideOwner !== MOD_ID) || (modOwner && modOwner !== MOD_ID)) continue;
+      if (modOwner === MOD_ID) {
+        try { el.removeAttribute('data-ws-mod'); } catch (e) {}
+      }
 
       var known = false;
       for (var j = 0; j < hiddenNativeNodes.length; j++) {
@@ -152,7 +169,9 @@
           visibility: (el.style && el.style.visibility) ? el.style.visibility : '',
           pointerEvents: (el.style && el.style.pointerEvents) ? el.style.pointerEvents : ''
         });
-        try { el.setAttribute('data-ws-mod', MOD_ID); } catch (e) {}
+      }
+      if (hideOwner !== MOD_ID) {
+        try { el.setAttribute(HIDE_ATTR, MOD_ID); } catch (e) {}
       }
       if (el.style) {
         if (el.style.opacity !== '0') el.style.opacity = '0';
@@ -271,7 +290,7 @@
     if (!ammoHudEl) return;
     if (!compactHudEnabled) {
       restoreNativeSelector();
-      ammoHudEl.className = 'ws-ammo-hud-hidden';
+      ammoHudEl.className = 'ww-ammo-hud ws-ammo-hud-hidden';
       return;
     }
     syncHideNativeSelector();
@@ -279,7 +298,7 @@
     var info = (hud && hud.info) ? hud.info : null;
     if (!info || info.show === false || hud.hudIsManuallyHidden === true ||
         (hud.speedometer && hud.speedometer.show === true)) {
-      ammoHudEl.className = 'ws-ammo-hud-hidden';
+      ammoHudEl.className = 'ww-ammo-hud ws-ammo-hud-hidden';
       return;
     }
 
@@ -290,7 +309,7 @@
     }
     var wid = lastKnownWeapon;
     if (isNoAmmoWeapon(wid)) {
-      ammoHudEl.className = 'ws-ammo-hud-hidden';
+      ammoHudEl.className = 'ww-ammo-hud ws-ammo-hud-hidden';
       return;
     }
 
@@ -311,7 +330,7 @@
     if (isSingleAmmoWeapon(wid)) {
       if (ammoHudClipEl) {
         ammoHudClipEl.textContent = String(totalVal);
-        ammoHudClipEl.className = (totalVal <= 1) ? 'ws-ammo-hud-low' : '';
+        ammoHudClipEl.className = (totalVal <= 1) ? 'ww-ammo-clip ww-ammo-low ws-ammo-hud-low' : 'ww-ammo-clip';
       }
       if (ammoHudSepEl) ammoHudSepEl.style.display = 'none';
       if (ammoHudTotalEl) ammoHudTotalEl.style.display = 'none';
@@ -321,7 +340,7 @@
       var isLow = (clipVal <= 0) || (lowThresh > 0 && clipVal <= lowThresh);
       if (ammoHudClipEl) {
         ammoHudClipEl.textContent = String(clipVal);
-        ammoHudClipEl.className = isLow ? 'ws-ammo-hud-low' : '';
+        ammoHudClipEl.className = isLow ? 'ww-ammo-clip ww-ammo-low ws-ammo-hud-low' : 'ww-ammo-clip';
       }
       if (ammoHudSepEl) ammoHudSepEl.style.display = '';
       if (ammoHudTotalEl) {
@@ -331,7 +350,7 @@
     }
 
     positionCompactHud();
-    ammoHudEl.className = '';
+    ammoHudEl.className = 'ww-ammo-hud';
   }
 
   function setCompactHudEnabled(en) {
@@ -340,6 +359,7 @@
       syncHideNativeSelector();
       if (compactHudTimer === null) {
         compactHudTimer = setInterval(function () {
+          if (checkDetachedCleanup()) return;
           renderCompactHud();
         }, 350);
       }
@@ -351,7 +371,7 @@
         compactHudTimer = null;
       }
       if (ammoHudEl) {
-        ammoHudEl.className = 'ws-ammo-hud-hidden';
+        ammoHudEl.className = 'ww-ammo-hud ws-ammo-hud-hidden';
       }
     }
   }
@@ -636,18 +656,23 @@
       var basePath = createModSvgEl('path');
       basePath.setAttribute('d', sectorPath(a0, a1, R_IN, R_OUT));
       if (!sec.available) {
+        basePath.setAttribute('class', 'ww-sector ww-sector-empty');
         basePath.setAttribute('fill', 'rgba(18, 20, 22, 0.40)');
       } else if (isHover) {
+        basePath.setAttribute('class', 'ww-sector ww-sector-hover');
         basePath.setAttribute('fill', 'rgba(255, 255, 255, 0.25)');
       } else if (isActive) {
+        basePath.setAttribute('class', 'ww-sector ww-sector-active');
         basePath.setAttribute('fill', 'rgba(10, 12, 14, 0.62)');
       } else {
+        basePath.setAttribute('class', 'ww-sector ww-sector-idle');
         basePath.setAttribute('fill', 'rgba(18, 20, 22, 0.55)');
       }
       sectorsG.appendChild(basePath);
 
       if (isHover) {
         var tintPath = createModSvgEl('path');
+        tintPath.setAttribute('class', 'ww-sector-tint');
         tintPath.setAttribute('d', sectorPath(a0, a1, R_IN, R_OUT));
         tintPath.setAttribute('fill', hexToRgba(state.accent, 0.26));
         sectorsG.appendChild(tintPath);
@@ -660,6 +685,7 @@
       var dIn = polar(CX, CY, R_IN, a0);
       var dOut = polar(CX, CY, R_OUT, a0);
       var div = createModSvgEl('line');
+      div.setAttribute('class', 'ww-divider');
       div.setAttribute('x1', dIn.x.toFixed(2));
       div.setAttribute('y1', dIn.y.toFixed(2));
       div.setAttribute('x2', dOut.x.toFixed(2));
@@ -690,7 +716,7 @@
         var yOff = hasAmmo ? -10 : 0;
 
         var img = createModEl('img');
-        img.className = isSmall ? 'ws-wheel-icon-small' : 'ws-wheel-icon-wide';
+        img.className = isSmall ? 'ws-wheel-icon-small ww-icon-small' : 'ws-wheel-icon-wide ww-icon-wide';
         img.style.left = (pos.x - imgSize * 0.5).toFixed(1) + 'px';
         img.style.top = (pos.y - imgSize * 0.5 + yOff).toFixed(1) + 'px';
         img.src = '/images/hud/weapon-selector/' + effectiveWid + '.png';
@@ -698,7 +724,7 @@
           imgEl.onerror = function () {
             if (!imgEl.getAttribute('data-fb')) {
               imgEl.setAttribute('data-fb', '1');
-              imgEl.className = 'ws-wheel-icon-small';
+              imgEl.className = 'ws-wheel-icon-small ww-icon-small';
               imgEl.style.left = (cxPos - 28).toFixed(1) + 'px';
               imgEl.style.top = (cyPos - 28 + yDelta).toFixed(1) + 'px';
               imgEl.src = '/images/hud/' + wid + '.png';
@@ -706,7 +732,7 @@
             }
             if (imgEl.parentNode) imgEl.parentNode.removeChild(imgEl);
             var fb = createModEl('div');
-            fb.className = 'ws-wheel-fist';
+            fb.className = 'ws-wheel-fist ww-fist';
             fb.style.left = (cxPos - 27).toFixed(1) + 'px';
             fb.style.top = (cyPos - 27 + yDelta).toFixed(1) + 'px';
             fb.appendChild(isFist ? makeFistSvg() : makeFallbackGunSvg());
@@ -717,16 +743,16 @@
 
         if (hasAmmo) {
           var ammo = createModEl('div');
-          ammo.className = 'ws-wheel-item-ammo';
+          ammo.className = 'ws-wheel-item-ammo ww-item-ammo';
           ammo.style.left = (pos.x - 60).toFixed(1) + 'px';
           ammo.style.top = (pos.y + 24).toFixed(1) + 'px';
           var mainSpan = createModEl('span');
-          mainSpan.className = 'ws-ammo-main';
+          mainSpan.className = 'ws-ammo-main ww-item-ammo-main';
           mainSpan.textContent = String(dispMain);
           ammo.appendChild(mainSpan);
           if (dispClip > 0) {
             var clipSpan = createModEl('span');
-            clipSpan.className = 'ws-ammo-clip';
+            clipSpan.className = 'ws-ammo-clip ww-item-ammo-clip';
             clipSpan.textContent = '/ ' + String(dispClip);
             ammo.appendChild(clipSpan);
           }
@@ -736,6 +762,7 @@
     }
 
     var innerRing = createModSvgEl('circle');
+    innerRing.setAttribute('class', 'ww-ring-inner');
     innerRing.setAttribute('cx', String(CX));
     innerRing.setAttribute('cy', String(CY));
     innerRing.setAttribute('r', String(R_IN));
@@ -745,6 +772,7 @@
     rimsG.appendChild(innerRing);
 
     var outerRing = createModSvgEl('circle');
+    outerRing.setAttribute('class', 'ww-ring-outer');
     outerRing.setAttribute('cx', String(CX));
     outerRing.setAttribute('cy', String(CY));
     outerRing.setAttribute('r', String(R_OUT));
@@ -756,6 +784,7 @@
     for (var kIdx = 0; kIdx < activeArcs.length; kIdx++) {
       var aInfo = activeArcs[kIdx];
       var arc = createModSvgEl('path');
+      arc.setAttribute('class', aInfo.hover ? 'ww-arc ww-arc-hover' : 'ww-arc ww-arc-active');
       arc.setAttribute('d', arcPath(aInfo.a0, aInfo.a1, R_ARC));
       arc.setAttribute('fill', 'none');
       arc.setAttribute('stroke', state.accent);
@@ -833,6 +862,7 @@
   }
 
   function onMouseMove(e) {
+    if (checkDetachedCleanup()) return;
     if (!state.open || fromScrollMode) return;
     if (!hasMouseRef) {
       hasMouseRef = true;
@@ -849,6 +879,7 @@
   }
 
   function onMouseDown(e) {
+    if (checkDetachedCleanup()) return;
     if (!state.open || fromScrollMode) return;
     if (e.button === 0) {
       updateHoverFromMouse(e.clientX, e.clientY);
@@ -865,6 +896,7 @@
   }
 
   function onWheel(e) {
+    if (checkDetachedCleanup()) return;
     if (!state.open || fromScrollMode) return;
     var delta = e.deltaY || 0;
     if (delta === 0) delta = -(e.wheelDelta || 0);
@@ -878,13 +910,14 @@
   }
 
   function onContextMenu(e) {
+    if (checkDetachedCleanup()) return;
     if (!state.open || fromScrollMode) return;
     e.preventDefault();
     e.stopPropagation();
   }
 
   function onGameWeaponScroll() {
-    if (disposed) return;
+    if (checkDetachedCleanup() || disposed) return;
     if (compactHudEnabled) {
       syncHideNativeSelector();
     }
@@ -898,6 +931,7 @@
   }
 
   function onResize() {
+    if (checkDetachedCleanup()) return;
     centerStage();
     if (compactHudEnabled) {
       positionCompactHud();
@@ -905,18 +939,21 @@
   }
 
   function onEngineActiveWeapon(w) {
+    if (checkDetachedCleanup()) return;
     if (!disposed && compactHudEnabled) {
       renderCompactHud(w);
     }
   }
 
   function onEngineAmmoChanged(clip, total) {
+    if (checkDetachedCleanup()) return;
     if (!disposed && compactHudEnabled) {
       renderCompactHud(undefined, clip, total);
     }
   }
 
   function onEngineSlotsChanged() {
+    if (checkDetachedCleanup()) return;
     if (!disposed && compactHudEnabled) {
       renderCompactHud();
     }
@@ -969,7 +1006,7 @@
     hasMouseRef = false;
     state.hoveredSlot = state.activeSlot;
     state.hoveredIdx = findSectorIndexBySlot(state.activeSlot);
-    wheelRoot.className = '';
+    wheelRoot.className = 'ww-root';
     renderWheel();
     armAutoClose();
   }) : null;
@@ -993,7 +1030,7 @@
     state.hoveredIdx = -1;
     state.hoveredSlot = -1;
     ignoreScrollUntil = Date.now() + 500;
-    wheelRoot.className = 'ws-wheel-hidden';
+    wheelRoot.className = 'ww-root ws-wheel-hidden';
   }) : null;
 
   function clearEngineSub(handle, eventName, fn) {
@@ -1004,7 +1041,8 @@
     }
   }
 
-  window.__wsWheelCleanup = function () {
+  function cleanup() {
+    if (disposed) return;
     disposed = true;
     clearAutoClose();
     setCompactHudEnabled(false);
@@ -1026,6 +1064,16 @@
     if (unsubOpen) unsubOpen();
     if (unsubScrollTick) unsubScrollTick();
     if (unsubClose) unsubClose();
-    window.__wsWheelCleanup = null;
-  };
+    if (window.__wsWheelCleanup === cleanup) {
+      window.__wsWheelCleanup = null;
+    }
+  }
+
+  function checkDetachedCleanup() {
+    if (disposed || !isPageDetached()) return false;
+    cleanup();
+    return true;
+  }
+
+  window.__wsWheelCleanup = cleanup;
 })(typeof root !== 'undefined' ? root : null);

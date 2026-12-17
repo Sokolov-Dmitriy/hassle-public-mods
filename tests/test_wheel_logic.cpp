@@ -218,6 +218,15 @@ TEST_CASE("Embedded wheel UI assets follow Workshop UI hygiene")
     const std::string jsCode(ws_assets::ui_wheel_js);
     CHECK(jsCode.find("sokolovds.weapon-wheel") != std::string::npos);
     CHECK(jsCode.find("data-ws-mod") != std::string::npos);
+    CHECK(jsCode.find("data-ws-mod-hide") != std::string::npos);
+    CHECK(jsCode.find("setAttribute(HIDE_ATTR, MOD_ID)") != std::string::npos);
+    CHECK(jsCode.find("isPageDetached") != std::string::npos);
+    const size_t syncPos = jsCode.find("function syncHideNativeSelector()");
+    REQUIRE(syncPos != std::string::npos);
+    const size_t syncEnd = jsCode.find("var disposed = false;", syncPos);
+    REQUIRE(syncEnd != std::string::npos);
+    const std::string syncFn = jsCode.substr(syncPos, syncEnd - syncPos);
+    CHECK(syncFn.find("setAttribute('data-ws-mod'") == std::string::npos);
     CHECK(jsCode.find("syncHideNativeSelector") != std::string::npos);
     CHECK(jsCode.find("restoreNativeSelector") != std::string::npos);
     CHECK(jsCode.find("createModEl") != std::string::npos);
