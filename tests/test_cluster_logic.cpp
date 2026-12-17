@@ -246,6 +246,17 @@ TEST_CASE("BMW Cluster: JSON состояния и проверка Gameface UI"
     CHECK(jsCode.find("clearModChildren") != std::string::npos);
     CHECK(jsCode.find("line.setAttribute('data-ws-mod', MOD_ID)") != std::string::npos);
     CHECK(jsCode.find("txt.setAttribute('data-ws-mod', MOD_ID)") != std::string::npos);
+    CHECK(jsCode.find("data-ws-mod-hide") != std::string::npos);
+    CHECK(jsCode.find("data-ws-mod-radar") != std::string::npos);
+    CHECK(jsCode.find("isPageDetached") != std::string::npos);
+    const size_t syncHudPos = jsCode.find("function syncGameHud(");
+    REQUIRE(syncHudPos != std::string::npos);
+    const size_t syncHudEnd = jsCode.find("function pad2(", syncHudPos);
+    REQUIRE(syncHudEnd != std::string::npos);
+    const std::string syncHudBody = jsCode.substr(syncHudPos, syncHudEnd - syncHudPos);
+    CHECK(syncHudBody.find("setAttribute('data-ws-mod'") == std::string::npos);
+    CHECK(resetJs.find("data-ws-mod-radar") != std::string::npos);
+    CHECK(resetJs.find("data-ws-mod-hide") != std::string::npos);
 
     const std::string themesCode(ws_assets::ui_themes_js);
     CHECK(themesCode.find("sokolovds.speedometers") != std::string::npos);
