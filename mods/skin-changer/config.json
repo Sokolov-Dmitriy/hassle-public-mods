@@ -7,7 +7,7 @@
   "category": "utilities",
   "categories": ["utilities", "chat"],
   "subtag": "Скины",
-  "description": "Локальная смена скина персонажа на время сессии без меню и настроек: /skin_change [id] — сменить скин, /skin_change или /skin_return — вернуть исходный.",
+  "description": "Смена скина персонажа на любой скин из игры по ID командой в чате.",
   "player_skin": true,
   "requires": [],
   "requires_api": ["hud.chat", "ue5.player_skin"],
