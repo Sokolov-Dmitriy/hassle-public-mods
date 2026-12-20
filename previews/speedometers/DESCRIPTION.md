@@ -4,12 +4,12 @@
 
 ## 4 варианта приборки
 
-- **BMW M** (61 модель BMW) — световые шкалы, триколор M, режимы и передачи.
-- **Mercedes-AMG** (73 модели Mercedes и Maybach) — круглые шкалы до 330 км/ч со стрелками, логотипы AMG, топливо и температура.
+- **BMW M** (63 модели BMW) — световые шкалы, триколор M, режимы и передачи.
+- **Mercedes-AMG** (74 модели Mercedes и Maybach) — круглые шкалы до 330 км/ч со стрелками, логотипы AMG, топливо и температура.
 
 ![Приборка Mercedes-AMG](https://raw.githubusercontent.com/Sokolov-Dmitriy/hassle-public-mods/master/previews/speedometers/theme-amg.png)
 
-- **VAG** (35 моделей Audi, Volkswagen и Skoda) — цифровая панель с тахометром слева и спидометром справа.
+- **VAG** (33 модели Audi, Volkswagen и Skoda) — цифровая панель с тахометром слева и спидометром справа.
 
 ![Приборка VAG](https://raw.githubusercontent.com/Sokolov-Dmitriy/hassle-public-mods/master/previews/speedometers/theme-vag.png)
 

@@ -29,8 +29,9 @@ struct VehicleThemeEntry {
     ClusterTheme theme;
 };
 
-// Отсортированный список 169 моделей из CarShopInfo.js + vehicles.json (BMW: 61, Mercedes/Maybach: 73, VAG: 35).
-// Модель 580 (ЗИЛ «Чайка») исключена; 529 (W126) добавлена к Mercedes.
+// Отсортированный список 170 моделей из CarShopInfo.js + vehicles.json (BMW: 63, Mercedes/Maybach: 74, VAG: 33).
+// Модель 580 (ЗИЛ «Чайка») исключена; 529 (W126) и 15199 (mb212e) добавлены к Mercedes;
+// 15108 (bmw97f) и 15197 (bmw6m12f) отнесены к BMW; 15200 (por970ts, Porsche) исключена.
 inline constexpr VehicleThemeEntry kVehicleThemeDb[] = {
     {402u, ClusterTheme::Mercedes}, {405u, ClusterTheme::Vag}, {410u, ClusterTheme::Mercedes}, {412u, ClusterTheme::Mercedes},
     {429u, ClusterTheme::Mercedes}, {445u, ClusterTheme::Vag}, {458u, ClusterTheme::Vag}, {459u, ClusterTheme::Mercedes},
@@ -45,7 +46,7 @@ inline constexpr VehicleThemeEntry kVehicleThemeDb[] = {
     {15066u, ClusterTheme::Vag}, {15067u, ClusterTheme::Bmw}, {15073u, ClusterTheme::Bmw}, {15081u, ClusterTheme::Vag},
     {15082u, ClusterTheme::Mercedes}, {15089u, ClusterTheme::Vag}, {15091u, ClusterTheme::Mercedes}, {15093u, ClusterTheme::Mercedes},
     {15094u, ClusterTheme::Bmw}, {15095u, ClusterTheme::Mercedes}, {15105u, ClusterTheme::Bmw}, {15106u, ClusterTheme::Bmw},
-    {15107u, ClusterTheme::Bmw}, {15109u, ClusterTheme::Bmw}, {15114u, ClusterTheme::Mercedes}, {15120u, ClusterTheme::Mercedes},
+    {15107u, ClusterTheme::Bmw}, {15108u, ClusterTheme::Bmw}, {15109u, ClusterTheme::Bmw}, {15114u, ClusterTheme::Mercedes}, {15120u, ClusterTheme::Mercedes},
     {15122u, ClusterTheme::Bmw}, {15127u, ClusterTheme::Bmw}, {15138u, ClusterTheme::Bmw}, {15140u, ClusterTheme::Mercedes},
     {15141u, ClusterTheme::Mercedes}, {15142u, ClusterTheme::Mercedes}, {15143u, ClusterTheme::Mercedes}, {15144u, ClusterTheme::Vag},
     {15147u, ClusterTheme::Mercedes}, {15149u, ClusterTheme::Vag}, {15153u, ClusterTheme::Bmw}, {15155u, ClusterTheme::Mercedes},
@@ -53,7 +54,7 @@ inline constexpr VehicleThemeEntry kVehicleThemeDb[] = {
     {15165u, ClusterTheme::Bmw}, {15166u, ClusterTheme::Mercedes}, {15167u, ClusterTheme::Mercedes}, {15168u, ClusterTheme::Bmw},
     {15175u, ClusterTheme::Bmw}, {15176u, ClusterTheme::Mercedes}, {15178u, ClusterTheme::Mercedes}, {15180u, ClusterTheme::Bmw},
     {15181u, ClusterTheme::Bmw}, {15183u, ClusterTheme::Vag}, {15185u, ClusterTheme::Vag}, {15186u, ClusterTheme::Vag},
-    {15188u, ClusterTheme::Bmw}, {15190u, ClusterTheme::Mercedes}, {15197u, ClusterTheme::Vag}, {15200u, ClusterTheme::Vag},
+    {15188u, ClusterTheme::Bmw}, {15190u, ClusterTheme::Mercedes}, {15197u, ClusterTheme::Bmw}, {15199u, ClusterTheme::Mercedes},
     {15204u, ClusterTheme::Vag}, {15206u, ClusterTheme::Bmw}, {15207u, ClusterTheme::Bmw}, {15209u, ClusterTheme::Bmw},
     {15210u, ClusterTheme::Bmw}, {15211u, ClusterTheme::Bmw}, {15212u, ClusterTheme::Bmw}, {15228u, ClusterTheme::Mercedes},
     {15229u, ClusterTheme::Mercedes}, {15231u, ClusterTheme::Mercedes}, {15232u, ClusterTheme::Mercedes}, {15246u, ClusterTheme::Vag},

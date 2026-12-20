@@ -21,6 +21,8 @@ private:
     void OnVehicleEvent(uint32_t reason, const WsVehicleState& st);
     void OnSettingsEvent(std::string_view controlId, double value);
     void OnLifecycleEvent(uint32_t event, std::string_view payload);
+    void ScheduleDelayedPageHide(uint64_t gen);
+    void OnDelayedPageHide(uint64_t gen);
 
     ws::Host host_;
     ws::Scope scope_;
@@ -30,6 +32,8 @@ private:
     std::string lastLoggedThemeKey_;
     bool pageRegistered_ = false;
     bool pageShown_ = false;
+    bool pageHostShown_ = false;
+    uint64_t hideGen_ = 0;
 };
 
 } // namespace bmwcsl

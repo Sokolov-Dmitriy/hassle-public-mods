@@ -35,6 +35,7 @@ void ClusterPlugin::SyncUi(bool forceEval)
     bool needHide = false;
     bool needEval = false;
     bool restoreSpeedoNow = true;
+    uint64_t hideGen = 0;
     std::string payload;
     std::string themeLogMsg;
 
@@ -46,11 +47,13 @@ void ClusterPlugin::SyncUi(bool forceEval)
         restoreSpeedoNow = !settings_.enabled;
         shouldShow = ShouldDisplayCluster(settings_, lastVeh_);
         if (shouldShow) {
-            if (!pageShown_) {
+            ++hideGen_;
+            pageShown_ = true;
+            if (!pageHostShown_ || forceEval) {
                 needShow = true;
-                pageShown_ = true;
+                pageHostShown_ = true;
+                needEval = true;
             }
-            needEval = needShow || forceEval;
             const ClusterTheme effTheme = ResolveEffectiveTheme(settings_.themeMode, lastVeh_.modelId);
             std::string key = std::string(ThemeToId(effTheme)) + ":" + ThemeModeToId(settings_.themeMode) + ":" + std::to_string(lastVeh_.modelId);
             if (key != lastLoggedThemeKey_) {
@@ -61,9 +64,10 @@ void ClusterPlugin::SyncUi(bool forceEval)
             }
         } else {
             lastLoggedThemeKey_.clear();
-            if (pageShown_) {
-                needHide = true;
+            if (pageShown_ || (pageHostShown_ && restoreSpeedoNow)) {
                 pageShown_ = false;
+                hideGen = ++hideGen_;
+                needHide = pageHostShown_;
             }
         }
         payload = BuildStateJson(settings_, lastVeh_, shouldShow);
@@ -74,7 +78,7 @@ void ClusterPlugin::SyncUi(bool forceEval)
         host_.log_info(themeLogMsg);
     }
 
-    if (needShow || (shouldShow && forceEval)) {
+    if (needShow) {
         host_.ui_page_set_options(kPageId, WS_PAGE_OPT_NONE);
         if (host_.ui_page_show(kPageId) == WS_OK) {
             if (needEval) {
@@ -82,6 +86,10 @@ void ClusterPlugin::SyncUi(bool forceEval)
                 host_.ui_page_eval(kPageId, ws_assets::ui_cluster_js);
             }
             host_.ui_page_post_message(kPageId, "veh", payload);
+        } else {
+            std::lock_guard<std::mutex> lk(mu_);
+            pageShown_ = false;
+            pageHostShown_ = false;
         }
         return;
     }
@@ -94,6 +102,34 @@ void ClusterPlugin::SyncUi(bool forceEval)
     if (needHide) {
         host_.ui_page_post_message(kPageId, "veh", payload);
         host_.ui_page_eval(kPageId, BuildClusterResetScript(restoreSpeedoNow));
+        ScheduleDelayedPageHide(hideGen);
+    }
+}
+
+void ClusterPlugin::ScheduleDelayedPageHide(uint64_t gen)
+{
+    constexpr uint32_t kDelayedHideMs = 200u;
+    const uint32_t rc = scope_.task_post_delayed(host_, kDelayedHideMs, [this, gen]() {
+        if (scope_.task_post_main(host_, [this, gen]() { OnDelayedPageHide(gen); }) != WS_OK) {
+            OnDelayedPageHide(gen);
+        }
+    });
+    if (rc != WS_OK) {
+        OnDelayedPageHide(gen);
+    }
+}
+
+void ClusterPlugin::OnDelayedPageHide(uint64_t gen)
+{
+    bool doHide = false;
+    {
+        std::lock_guard<std::mutex> lk(mu_);
+        if (pageRegistered_ && !pageShown_ && pageHostShown_ && hideGen_ == gen) {
+            pageHostShown_ = false;
+            doHide = true;
+        }
+    }
+    if (doHide && host_.valid()) {
         host_.ui_page_hide(kPageId);
     }
 }
@@ -191,6 +227,8 @@ uint32_t ClusterPlugin::Init(ws::Host host)
         LoadSettingsLocked();
         pageRegistered_ = true;
         pageShown_ = false;
+        pageHostShown_ = false;
+        ++hideGen_;
         if (auto vs = host_.vehicle_get_state()) {
             lastVeh_ = FromSdkVehicleState(*vs);
         }
@@ -240,6 +278,8 @@ void ClusterPlugin::Shutdown()
         hadPage = pageRegistered_;
         pageRegistered_ = false;
         pageShown_ = false;
+        pageHostShown_ = false;
+        ++hideGen_;
         lastLoggedThemeKey_.clear();
     }
 

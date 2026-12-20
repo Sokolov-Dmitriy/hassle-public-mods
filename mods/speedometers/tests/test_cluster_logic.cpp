@@ -5,6 +5,8 @@
 #include <nlohmann/json.hpp>
 
 #include "core/cluster_logic.hpp"
+#include "fake_host.hpp"
+#include "plugin/cluster_plugin.hpp"
 
 namespace {
 
@@ -290,14 +292,16 @@ TEST_CASE("BMW Cluster: JSON состояния и проверка Gameface UI"
 TEST_CASE("Multi-Cluster: таблица model_id, режимы тем и форматирование")
 {
     constexpr size_t n = sizeof(bmwcsl::kVehicleThemeDb) / sizeof(bmwcsl::kVehicleThemeDb[0]);
-    CHECK(n == 169u);
+    CHECK(n == 170u);
     for (size_t i = 1; i < n; ++i) {
         CHECK(bmwcsl::kVehicleThemeDb[i - 1].modelId < bmwcsl::kVehicleThemeDb[i].modelId);
     }
 
     // BMW
     CHECK(bmwcsl::LookupVehicleTheme(466) == bmwcsl::ClusterTheme::Bmw);
+    CHECK(bmwcsl::LookupVehicleTheme(15108) == bmwcsl::ClusterTheme::Bmw); // bmw97f (BMW X3M F97)
     CHECK(bmwcsl::LookupVehicleTheme(15122) == bmwcsl::ClusterTheme::Bmw);
+    CHECK(bmwcsl::LookupVehicleTheme(15197) == bmwcsl::ClusterTheme::Bmw); // bmw6m12f (BMW M6 F12)
     CHECK(bmwcsl::LookupVehicleTheme(15210) == bmwcsl::ClusterTheme::Bmw);
     CHECK(bmwcsl::LookupVehicleTheme(15653) == bmwcsl::ClusterTheme::Bmw);
     CHECK(bmwcsl::LookupVehicleTheme(15659) == bmwcsl::ClusterTheme::Bmw);
@@ -307,16 +311,18 @@ TEST_CASE("Multi-Cluster: таблица model_id, режимы тем и фор
     // Mercedes + Maybach + W126 (529), без ЗИЛ «Чайка» (580)
     CHECK(bmwcsl::LookupVehicleTheme(402) == bmwcsl::ClusterTheme::Mercedes);
     CHECK(bmwcsl::LookupVehicleTheme(529) == bmwcsl::ClusterTheme::Mercedes);
+    CHECK(bmwcsl::LookupVehicleTheme(15199) == bmwcsl::ClusterTheme::Mercedes); // mb212e (Mercedes W212)
     CHECK(bmwcsl::LookupVehicleTheme(15280) == bmwcsl::ClusterTheme::Mercedes);
     CHECK(bmwcsl::LookupVehicleTheme(15645) == bmwcsl::ClusterTheme::Mercedes);
     CHECK(bmwcsl::LookupVehicleTheme(15678) == bmwcsl::ClusterTheme::Mercedes);
     CHECK(bmwcsl::LookupVehicleTheme(17445) == bmwcsl::ClusterTheme::Mercedes);
     CHECK(bmwcsl::LookupVehicleTheme(580) == bmwcsl::ClusterTheme::Standard);
 
-    // VAG (Audi + VW + Skoda)
+    // VAG (Audi + VW + Skoda); por970ts (15200, Porsche Panamera) -> Standard
     CHECK(bmwcsl::LookupVehicleTheme(405) == bmwcsl::ClusterTheme::Vag);
     CHECK(bmwcsl::LookupVehicleTheme(589) == bmwcsl::ClusterTheme::Vag);
     CHECK(bmwcsl::LookupVehicleTheme(445) == bmwcsl::ClusterTheme::Vag);
+    CHECK(bmwcsl::LookupVehicleTheme(15200) == bmwcsl::ClusterTheme::Standard);
     CHECK(bmwcsl::LookupVehicleTheme(15655) == bmwcsl::ClusterTheme::Vag);
     CHECK(bmwcsl::LookupVehicleTheme(17450) == bmwcsl::ClusterTheme::Vag);
     CHECK(bmwcsl::LookupVehicleTheme(17460) == bmwcsl::ClusterTheme::Vag);
@@ -382,4 +388,107 @@ TEST_CASE("Multi-Cluster: таблица model_id, режимы тем и фор
     CHECK(bmwJson["theme"] == "bmw");
     CHECK(bmwJson["gear"] == "M6");
     CHECK(bmwJson["alert_text"] == "M DRIVE READY");
+}
+
+TEST_CASE("ClusterPlugin: отложенный ui_page_hide не стирает сброс спидометра и корректно обрабатывает повторный вход")
+{
+    testutil::FakeHost fh;
+    bmwcsl::ClusterPlugin plugin;
+    REQUIRE(plugin.Init(fh.host()) == WS_OK);
+
+    auto makeCar = [](int32_t modelId, bool inVeh, bool isDriver) {
+        WsVehicleState st{};
+        st.struct_size = sizeof(WsVehicleState);
+        st.vehicle_type = WS_VEH_TYPE_AUTOMOBILE;
+        st.model_id = modelId;
+        st.in_vehicle = inVeh ? 1u : 0u;
+        st.is_driver = isDriver ? 1u : 0u;
+        st.engine_on = 1u;
+        st.doors_locked = 1u;
+        return st;
+    };
+
+    // 1. Вход в BMW X3M F97 (15108): show + 2 скрипта + veh(visible=true, theme=bmw)
+    fh.ResetCounters();
+    fh.TriggerVehicle(WS_VEH_EV_ENTER, makeCar(15108, true, true));
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+    CHECK(fh.showCount == 1);
+    CHECK(fh.hideCount == 0);
+    CHECK(fh.pageEvalCount == 2);
+    REQUIRE(fh.msgCount == 1);
+    REQUIRE(!fh.allOps.empty());
+    const auto enterJson = nlohmann::json::parse(fh.allOps.back().payload);
+    CHECK(enterJson["visible"] == true);
+    CHECK(enterJson["theme"] == "bmw");
+    CHECK(enterJson["model_id"] == 15108);
+
+    // 2. Выход из авто: ui_page_hide НЕ вызывается сразу, pendingOps не стёрты
+    fh.ResetCounters();
+    fh.pendingOps[bmwcsl::kPageId].clear();
+    fh.TriggerVehicle(WS_VEH_EV_EXIT, makeCar(15108, false, false));
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+    CHECK(fh.hideCount == 0);
+    CHECK(fh.delayedScheduleCount == 1);
+    CHECK(fh.lastDelayMs == 200u);
+    REQUIRE(fh.pendingOps[bmwcsl::kPageId].size() == 2u);
+    CHECK(fh.pendingOps[bmwcsl::kPageId][0].isMessage);
+    CHECK(nlohmann::json::parse(fh.pendingOps[bmwcsl::kPageId][0].payload)["visible"] == false);
+    CHECK_FALSE(fh.pendingOps[bmwcsl::kPageId][1].isMessage);
+    CHECK(fh.pendingOps[bmwcsl::kPageId][1].payload.find("__sokolovdsSpeedometersReset(false)") != std::string::npos);
+
+    // После срабатывания таймера и переброса на игровой поток вызывается ui_page_hide
+    fh.FlushDelayed();
+    CHECK(fh.hideCount == 0);
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+    fh.FlushMain();
+    CHECK(fh.hideCount == 1);
+    CHECK_FALSE(fh.IsPageShown(bmwcsl::kPageId));
+
+    // 3. Повторный вход до истечения 200 мс: старый таймер не должен скрыть страницу
+    fh.ResetCounters();
+    fh.TriggerVehicle(WS_VEH_EV_ENTER, makeCar(15108, true, true));
+    CHECK(fh.showCount == 1);
+    CHECK(fh.pageEvalCount == 2);
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+
+    fh.ResetCounters();
+    fh.TriggerVehicle(WS_VEH_EV_EXIT, makeCar(15108, false, false));
+    CHECK(fh.hideCount == 0);
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+
+    fh.ResetCounters();
+    fh.TriggerVehicle(WS_VEH_EV_ENTER, makeCar(15108, true, true));
+    CHECK(fh.showCount == 0);
+    CHECK(fh.pageEvalCount == 0);
+    CHECK(fh.msgCount == 1);
+    CHECK(nlohmann::json::parse(fh.allOps.back().payload)["visible"] == true);
+
+    fh.FlushDelayed();
+    fh.FlushMain();
+    CHECK(fh.hideCount == 0);
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+
+    // 4. Выключение enabled во время езды: мгновенный сброс в скрипте и отложенный hide
+    fh.ResetCounters();
+    fh.pendingOps[bmwcsl::kPageId].clear();
+    fh.TriggerSetting(bmwcsl::kPrefEnabled, 0.0);
+    CHECK(fh.hideCount == 0);
+    CHECK(fh.IsPageShown(bmwcsl::kPageId));
+    REQUIRE(fh.pendingOps[bmwcsl::kPageId].size() == 2u);
+    CHECK(fh.pendingOps[bmwcsl::kPageId][1].payload.find("__sokolovdsSpeedometersReset(true)") != std::string::npos);
+    fh.FlushDelayed();
+    fh.FlushMain();
+    CHECK(fh.hideCount == 1);
+    CHECK_FALSE(fh.IsPageShown(bmwcsl::kPageId));
+
+    // 5. Shutdown отменяет отложенный таймер и чисто выгружает страницу
+    fh.TriggerSetting(bmwcsl::kPrefEnabled, 1.0);
+    fh.TriggerVehicle(WS_VEH_EV_ENTER, makeCar(15108, true, true));
+    fh.ResetCounters();
+    fh.TriggerVehicle(WS_VEH_EV_EXIT, makeCar(15108, false, false));
+    CHECK_FALSE(fh.delayedTasks.empty());
+    plugin.Shutdown();
+    CHECK(fh.delayedTasks.empty());
+    CHECK(fh.hideCount == 1);
+    CHECK_FALSE(fh.IsPageShown(bmwcsl::kPageId));
 }
