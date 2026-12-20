@@ -1,6 +1,6 @@
 # Приборные панели (`sokolovds.speedometers`)
 
-Самостоятельный плагин для **Hassle Workshop** (SDK v1, `sdk_abi = 1`, версия `0.1.1`).
+Самостоятельный плагин для **Hassle Workshop** (SDK v1, `sdk_abi = 1`, версия `0.1.2`).
 Отображает автомобильную приборную панель со встроенным в центр игровым радаром и автоматическим переключением стиля по марке автомобиля (`WsVehicleState::model_id`).
 
 ## Темы и автопереключение
@@ -30,7 +30,7 @@
 
 ## Устройство
 - `src/main.cpp` — точки входа `WorkshopPluginInit` / `WorkshopPluginShutdown`;
-- `src/core/vehicle_theme_db.hpp` — таблица `model_id -> ClusterTheme` (`169` моделей из `CarShopInfo.js` + `vehicles.json`: BMW `61`, Mercedes/Maybach `73`, VAG `35`) и режимы тем;
+- `src/core/vehicle_theme_db.hpp` — таблица `model_id -> ClusterTheme` (`170` моделей из `CarShopInfo.js` + `vehicles.json`: BMW `63`, Mercedes/Maybach `74`, VAG `33`) и режимы тем;
 - `src/core/cluster_logic.hpp` — чистые расчёты телеметрии, настройки, формирование JSON-состояния и сброса HUD;
 - `src/plugin/cluster_plugin.*` — жизненный цикл плагина, подписки `ws::Scope`, синхронизация UI и настроек;
 - `ui/cluster.html|css`, `ui/themes.js`, `ui/cluster.js` — SVG-разметка приборки, 60 FPS рендеры всех 4 тем и мост с `window.Speedometer` / `interface('Hud')`;
@@ -43,6 +43,6 @@
 ```powershell
 cmake --build --preset release --target mod_speedometers mod_speedometers_tests
 .\build\release\mod_speedometers_tests.exe
-python ..\..\workshop-ci\scripts\scan_sources.py --repo .\mods\speedometers --expected-id sokolovds.speedometers --expected-version 0.1.1
+python ..\..\workshop-ci\scripts\scan_sources.py --repo .\mods\speedometers --expected-id sokolovds.speedometers --expected-version 0.1.2
 cmake --build --preset release --target mod_speedometers_deploy
 ```

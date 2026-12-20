@@ -1,7 +1,7 @@
 {
   "id": "sokolovds.speedometers",
   "name": "Приборные панели",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "sdk_abi": 1,
   "author": "sokolovds",
   "category": "transport",
@@ -10,7 +10,7 @@
     "ui"
   ],
   "subtag": "Приборка",
-  "description": "Приборные панели со встроенным в центр радаром и автопереключением по марке авто: BMW M Live Cockpit Pro, Mercedes-AMG W222, VAG Active Info Display (Audi / VW / Skoda) и универсальная стандартная приборка. Настройки масштаба, прозрачности, стиля стекла и расположения.",
+  "description": "Цифровые приборные панели (BMW, Mercedes, VAG и обычная) со встроенной миникартой по центру.",
   "requires": [],
   "requires_api": [
     "hud.ui",
